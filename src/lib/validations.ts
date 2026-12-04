@@ -1,0 +1,323 @@
+import { z } from "zod"
+
+/**
+ * ===========================================================================
+ * OVYXORA — Schémas de validation Zod (100 % des entrées serveur)
+ * ===========================================================================
+ */
+
+// ---------------------------------------------------------------------------
+// Authentification
+// ---------------------------------------------------------------------------
+
+export const passwordSchema = z
+  .string()
+  .min(8, "Le mot de passe doit contenir au moins 8 caractères.")
+  .max(72, "Le mot de passe ne peut pas dépasser 72 caractères.")
+  .regex(/[A-Za-z]/, "Le mot de passe doit contenir au moins une lettre.")
+  .regex(/[0-9]/, "Le mot de passe doit contenir au moins un chiffre.")
+
+export const registerSchema = z.object({
+  accountType: z.enum(["BUSINESS_USER", "CONNECT_USER"]),
+  name: z.string().trim().min(2, "Le nom complet est requis (2 caractères minimum).").max(80),
+  email: z.string().trim().toLowerCase().email("Adresse e-mail invalide."),
+  phone: z.string().trim().max(30).optional().or(z.literal("")),
+  password: passwordSchema,
+})
+export type RegisterInput = z.infer<typeof registerSchema>
+
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Adresse e-mail invalide."),
+  password: z.string().min(1, "Le mot de passe est requis."),
+})
+export type LoginInput = z.infer<typeof loginSchema>
+
+export const otpSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Adresse e-mail invalide."),
+  code: z.string().trim().regex(/^\d{6}$/, "Le code doit contenir exactement 6 chiffres."),
+})
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Adresse e-mail invalide."),
+})
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(10, "Jeton de réinitialisation invalide."),
+  password: passwordSchema,
+})
+
+// ---------------------------------------------------------------------------
+// Onboarding organisation
+// ---------------------------------------------------------------------------
+
+export const onboardingIdentitySchema = z.object({
+  name: z.string().trim().min(2, "Le nom de la structure est requis.").max(100),
+  sector: z.string().trim().min(2, "Le secteur d'activité est requis.").max(80),
+  city: z.string().trim().min(2, "La ville est requise.").max(80),
+  country: z.string().trim().min(2, "Le pays est requis.").max(80),
+  teamSize: z.enum(["1", "2-10", "11-50", "50+"]),
+  currency: z.enum(["FCFA", "EUR", "USD"]),
+  description: z.string().trim().max(600).optional().or(z.literal("")),
+})
+
+export const onboardingNeedSchema = z.object({
+  focus: z.enum(["TALENT", "CASHFLOW", "BOOKLY", "FULL_SUITE"]),
+})
+
+export const onboardingFinalizeSchema = z.object({
+  identity: onboardingIdentitySchema,
+  focus: onboardingNeedSchema,
+  logoOption: z.object({
+    mode: z.enum(["initials", "upload"]),
+    initialsColor: z.enum(["navy", "amber"]).default("navy"),
+    uploadDataUrl: z.string().max(1_600_000).optional().or(z.literal("")),
+  }).default({ mode: "initials", initialsColor: "navy" }),
+})
+
+// ---------------------------------------------------------------------------
+// Équipe & invitations
+// ---------------------------------------------------------------------------
+
+export const inviteSchema = z.object({
+  organizationId: z.string().min(1),
+  email: z.string().trim().toLowerCase().email("Adresse e-mail invalide."),
+  role: z.enum([
+    "OWNER",
+    "ADMIN",
+    "HR_MANAGER",
+    "FINANCE_MANAGER",
+    "ACCOUNTANT",
+    "SALES",
+    "PLANNING_MANAGER",
+    "STAFF",
+  ]),
+  jobTitle: z.string().trim().max(80).optional().or(z.literal("")),
+})
+
+export const memberRoleUpdateSchema = z.object({
+  organizationId: z.string().min(1),
+  memberId: z.string().min(1),
+  role: z.enum([
+    "OWNER",
+    "ADMIN",
+    "HR_MANAGER",
+    "FINANCE_MANAGER",
+    "ACCOUNTANT",
+    "SALES",
+    "PLANNING_MANAGER",
+    "STAFF",
+  ]),
+})
+
+export const memberRevokeSchema = z.object({
+  organizationId: z.string().min(1),
+  memberId: z.string().min(1),
+})
+
+// ---------------------------------------------------------------------------
+// Paramètres organisation
+// ---------------------------------------------------------------------------
+
+export const organizationUpdateSchema = z.object({
+  organizationId: z.string().min(1),
+  name: z.string().trim().min(2).max(100),
+  description: z.string().trim().max(600).optional().or(z.literal("")),
+  sector: z.string().trim().min(2).max(80),
+  city: z.string().trim().min(2).max(80),
+  country: z.string().trim().min(2).max(80),
+  currency: z.enum(["FCFA", "EUR", "USD"]),
+  businessHours: z.array(
+    z.object({
+      day: z.enum(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]),
+      enabled: z.boolean(),
+      openTime: z.string().regex(/^\d{2}:\d{2}$/),
+      closeTime: z.string().regex(/^\d{2}:\d{2}$/),
+    })
+  ),
+})
+
+export const organizationVisibilitySchema = z.object({
+  organizationId: z.string().min(1),
+  isPublic: z.boolean(),
+})
+
+export const modulesUpdateSchema = z.object({
+  organizationId: z.string().min(1),
+  module: z.enum(["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "OVYXORA_AI"]),
+  enabled: z.boolean(),
+})
+
+// ---------------------------------------------------------------------------
+// Talent AI
+// ---------------------------------------------------------------------------
+
+export const jobOfferSchema = z.object({
+  organizationId: z.string().min(1),
+  title: z.string().trim().min(3, "L'intitulé du poste est requis.").max(120),
+  department: z.string().trim().max(80).optional().or(z.literal("")),
+  location: z.string().trim().max(120).optional().or(z.literal("")),
+  contractType: z.enum(["CDI", "CDD", "Stage", "Freelance"]),
+  salaryMin: z.coerce.number().min(0).optional(),
+  salaryMax: z.coerce.number().min(0).optional(),
+  description: z.string().trim().min(20, "La description doit contenir au moins 20 caractères.").max(8000),
+  requirements: z.string().trim().max(8000).optional().or(z.literal("")),
+  status: z.enum(["DRAFT", "PUBLISHED", "CLOSED"]).default("DRAFT"),
+})
+
+export const jobOfferStatusSchema = z.object({
+  organizationId: z.string().min(1),
+  jobOfferId: z.string().min(1),
+  status: z.enum(["DRAFT", "PUBLISHED", "CLOSED"]),
+})
+
+export const applicationStatusSchema = z.object({
+  organizationId: z.string().min(1),
+  applicationId: z.string().min(1),
+  status: z.enum(["NEW", "SCREENING", "INTERVIEW", "OFFER", "HIRED", "REJECTED"]),
+  notes: z.string().trim().max(4000).optional().or(z.literal("")),
+})
+
+export const interviewSchema = z.object({
+  organizationId: z.string().min(1),
+  applicationId: z.string().min(1),
+  interviewDate: z.string().min(10, "La date de l'entretien est requise."),
+  interviewLink: z.string().trim().url("Le lien de visioconférence est invalide.").or(z.literal("")),
+})
+
+export const jobGenerationSchema = z.object({
+  organizationId: z.string().min(1),
+  title: z.string().trim().min(3, "Indiquez l'intitulé du poste.").max(120),
+  keywords: z.string().trim().max(300).optional().or(z.literal("")),
+  contractType: z.enum(["CDI", "CDD", "Stage", "Freelance"]).default("CDI"),
+})
+
+// ---------------------------------------------------------------------------
+// CashFlow AI
+// ---------------------------------------------------------------------------
+
+export const invoiceItemSchema = z.object({
+  description: z.string().trim().min(1, "Chaque ligne requiert une désignation.").max(200),
+  quantity: z.coerce.number().min(0.01, "La quantité doit être supérieure à 0."),
+  unitPrice: z.coerce.number().min(0, "Le prix unitaire ne peut pas être négatif."),
+  taxRate: z.coerce.number().min(0).max(100, "Le taux de TVA doit être entre 0 et 100."),
+})
+
+export const invoiceSchema = z
+  .object({
+    organizationId: z.string().min(1),
+    customerId: z.string().min(1, "Sélectionnez un client."),
+    type: z.enum(["QUOTE", "INVOICE"]),
+    items: z.array(invoiceItemSchema).min(1, "Ajoutez au moins une ligne."),
+    discount: z.coerce.number().min(0).default(0),
+    dueDate: z.string().optional().or(z.literal("")),
+    notes: z.string().trim().max(2000).optional().or(z.literal("")),
+    status: z.enum(["DRAFT", "SENT"]).default("DRAFT"),
+  })
+  .refine(
+    (data) => {
+      const subtotal = data.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0)
+      return data.discount <= subtotal
+    },
+    { message: "La remise ne peut pas dépasser le sous-total.", path: ["discount"] }
+  )
+
+export const invoiceStatusSchema = z.object({
+  organizationId: z.string().min(1),
+  invoiceId: z.string().min(1),
+  status: z.enum(["DRAFT", "SENT", "PAID", "OVERDUE", "CANCELLED"]),
+})
+
+export const paymentSchema = z.object({
+  organizationId: z.string().min(1),
+  invoiceId: z.string().min(1),
+  paymentMethod: z.enum(["CASH", "BANK_TRANSFER", "CARD", "MOBILE_MONEY"]),
+})
+
+export const customerSchema = z.object({
+  organizationId: z.string().min(1),
+  name: z.string().trim().min(2, "Le nom du client est requis.").max(100),
+  email: z.string().trim().toLowerCase().email("Adresse e-mail invalide.").or(z.literal("")),
+  phone: z.string().trim().max(30).optional().or(z.literal("")),
+  companyName: z.string().trim().max(120).optional().or(z.literal("")),
+  address: z.string().trim().max(300).optional().or(z.literal("")),
+  isProspect: z.boolean().default(false),
+})
+
+export const expenseSchema = z.object({
+  organizationId: z.string().min(1),
+  title: z.string().trim().min(2, "L'intitulé de la dépense est requis.").max(120),
+  category: z.enum(["Logiciels", "Salaires", "Loyer", "Marketing", "Matériel", "Autre"]),
+  amount: z.coerce.number().positive("Le montant doit être strictement positif."),
+  date: z.string().min(10, "La date est requise."),
+  receiptUrl: z.string().trim().max(500).optional().or(z.literal("")),
+})
+
+export const reminderPreviewSchema = z.object({
+  organizationId: z.string().min(1),
+  invoiceId: z.string().min(1),
+  tone: z.enum(["courtois", "ferme"]).default("courtois"),
+})
+
+export const reminderSendSchema = z.object({
+  organizationId: z.string().min(1),
+  invoiceId: z.string().min(1),
+  tone: z.enum(["courtois", "ferme"]).default("courtois"),
+  subject: z.string().trim().min(3).max(200),
+  body: z.string().trim().min(20).max(6000),
+})
+
+// ---------------------------------------------------------------------------
+// BooklyPro
+// ---------------------------------------------------------------------------
+
+export const serviceSchema = z.object({
+  organizationId: z.string().min(1),
+  title: z.string().trim().min(2, "L'intitulé de la prestation est requis.").max(120),
+  description: z.string().trim().max(2000).optional().or(z.literal("")),
+  category: z.string().trim().max(80).optional().or(z.literal("")),
+  durationMinutes: z.coerce.number().int().min(5, "Durée minimum : 5 minutes.").max(480),
+  price: z.coerce.number().min(0, "Le tarif ne peut pas être négatif."),
+  currency: z.enum(["FCFA", "EUR", "USD"]),
+  isActive: z.boolean().default(true),
+  assignedStaffIds: z.array(z.string().min(1)).default([]),
+})
+
+export const bookingStatusSchema = z.object({
+  organizationId: z.string().min(1),
+  bookingId: z.string().min(1),
+  status: z.enum(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]),
+})
+
+export const publicBookingSchema = z.object({
+  orgSlug: z.string().trim().min(1),
+  serviceId: z.string().trim().min(1, "Choisissez une prestation."),
+  staffId: z.string().trim().optional().or(z.literal("")),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide."),
+  slot: z.string().regex(/^\d{2}:\d{2}$/, "Créneau horaire invalide."),
+  clientName: z.string().trim().min(2, "Votre nom complet est requis.").max(100),
+  clientEmail: z.string().trim().toLowerCase().email("Adresse e-mail invalide."),
+  clientPhone: z.string().trim().max(30).optional().or(z.literal("")),
+  notes: z.string().trim().max(1000).optional().or(z.literal("")),
+})
+
+export const availabilitySlotSchema = z.object({
+  orgSlug: z.string().trim().min(1),
+  serviceId: z.string().trim().min(1),
+  staffId: z.string().trim().optional().or(z.literal("")),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide."),
+})
+
+// ---------------------------------------------------------------------------
+// Copilote OVYXORA AI & profil
+// ---------------------------------------------------------------------------
+
+export const aiChatSchema = z.object({
+  organizationId: z.string().min(1),
+  message: z.string().trim().min(2, "Posez votre question au copilote.").max(2000),
+})
+
+export const candidateProfileSchema = z.object({
+  name: z.string().trim().min(2, "Le nom complet est requis.").max(100),
+  phone: z.string().trim().max(30).optional().or(z.literal("")),
+  skills: z.array(z.string().trim().min(1).max(50)).max(30).default([]),
+})
