@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer'
+import { createTransport } from 'nodemailer'
 import { prisma } from '@/lib/prisma'
 
 /**
@@ -115,7 +115,7 @@ const APPLICATION_STATUS_COLORS: Record<string, string> = {
 // Transporteur SMTP
 // ---------------------------------------------------------------------------
 
-type MailTransporter = ReturnType<typeof nodemailer.createTransport>
+type MailTransporter = ReturnType<typeof createTransport>
 
 let cachedTransporter: MailTransporter | null = null
 
@@ -126,7 +126,7 @@ function getTransporter(): MailTransporter | null {
     return null
   }
   if (!cachedTransporter) {
-    cachedTransporter = nodemailer.createTransport({
+    cachedTransporter = createTransport({
       host: 'smtp.gmail.com',
       port: 465,
       secure: true,

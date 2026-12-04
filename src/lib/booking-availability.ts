@@ -118,7 +118,8 @@ export async function computeAvailableSlots(input: AvailabilityInput): Promise<A
 
     // Chevauchement avec les réservations existantes.
     const overlaps = existingBookings.some(
-      (booking) => booking.startTime < slotEnd && booking.endTime > slotStart
+      (booking: { startTime: Date; endTime: Date }) =>
+        booking.startTime < slotEnd && booking.endTime > slotStart
     )
     if (overlaps) continue
 
