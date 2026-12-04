@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     "OVYXORA réunit le recrutement (Talent AI), la facturation (CashFlow AI), les rendez-vous (BooklyPro) et un copilote IA dans une seule plateforme pensée pour les entreprises.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/>">) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
