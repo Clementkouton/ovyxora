@@ -36,7 +36,7 @@ export function ModulePlaceholder({ icon: Icon, title, tagline, bulletPoints, lo
       <Card>
         <CardContent className="flex flex-col gap-4 py-6">
           <p className="text-sm leading-relaxed text-muted-foreground">
-            L'accès à ce module est déjà sécurisé par votre rôle et votre organisation. Les
+            L&apos;accès à ce module est déjà sécurisé par votre rôle et votre organisation. Les
             fonctionnalités suivantes arrivent avec les prochains lots de déploiement :
           </p>
           <ul className="flex flex-col gap-2">
