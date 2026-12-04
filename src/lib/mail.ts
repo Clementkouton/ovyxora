@@ -115,9 +115,11 @@ const APPLICATION_STATUS_COLORS: Record<string, string> = {
 // Transporteur SMTP
 // ---------------------------------------------------------------------------
 
-let cachedTransporter: nodemailer.Transporter | null = null
+type MailTransporter = ReturnType<typeof nodemailer.createTransport>
 
-function getTransporter(): nodemailer.Transporter | null {
+let cachedTransporter: MailTransporter | null = null
+
+function getTransporter(): MailTransporter | null {
   const user = process.env.GMAIL_USER
   const pass = process.env.GMAIL_APP_PASSWORD
   if (!user || !pass) {
@@ -519,5 +521,75 @@ export async function sendBookingReminderEmail(
     subject: `OVYXORA — Rappel : ${serviceTitle} chez ${orgName}`,
     html,
     template: 'BOOKING_REMINDER',
+  })
+}
+
+// ---------------------------------------------------------------------------
+// 7. Réinitialisation de mot de passe (jeton sécurisé)
+// ---------------------------------------------------------------------------
+
+export async function sendPasswordResetEmail(
+  to: string,
+  name: string,
+  resetLink: string
+): Promise<MailDeliveryResult> {
+  const html = emailLayout({
+    title: 'Réinitialisation de votre mot de passe',
+    preheader: `OVYXORA — réinitialisez votre mot de passe (lien valable 1 heure).`,
+    bodyHtml: `
+      <p style="margin:0 0 12px 0;font-size:15px;color:${BRAND.text};">Bonjour <strong>${escapeHtml(name)}</strong>,</p>
+      <p style="margin:0;">Vous avez demandé la réinitialisation du mot de passe de votre compte OVYXORA. Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.</p>
+      ${highlightBox(`
+        <p style="margin:0 0 6px 0;font-size:12px;color:${BRAND.textMuted};text-transform:uppercase;letter-spacing:1px;">Sécurité</p>
+        <p style="margin:0;font-size:14px;color:${BRAND.text};">Ce lien est <strong>personnel</strong> et <strong>valable 1 heure</strong>.<br />Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé.</p>
+      `, BRAND.amber, BRAND.amberLight)}
+      <p style="margin:12px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Si le bouton ne s'affiche pas, copiez ce lien dans votre navigateur :<br /><span style="color:${BRAND.navy};word-break:break-all;">${escapeHtml(resetLink)}</span></p>
+    `,
+    cta: { label: 'Choisir un nouveau mot de passe', url: resetLink },
+    footerNote: 'Cet e-mail a été envoyé automatiquement, merci de ne pas y répondre.',
+  })
+
+  return deliverMail({
+    to,
+    subject: 'OVYXORA — Réinitialisation de votre mot de passe',
+    html,
+    template: 'PASSWORD_RESET',
+  })
+}
+
+// ---------------------------------------------------------------------------
+// 8. Relance d'impayé (texte rédigé par CashFlow AI, charte respectée)
+// ---------------------------------------------------------------------------
+
+/** Transforme un corps de relance en paragraphes HTML sûrs. */
+function paragraphsToHtml(body: string): string {
+  return body
+    .split(/\n{2,}|\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter((paragraph) => paragraph.length > 0)
+    .map((paragraph) => `<p style="margin:0 0 12px 0;font-size:15px;color:${BRAND.text};">${escapeHtml(paragraph)}</p>`)
+    .join('')
+}
+
+export async function deliverReminderEmail(
+  to: string,
+  clientName: string,
+  orgName: string,
+  invoiceNumber: string,
+  subject: string,
+  body: string
+): Promise<MailDeliveryResult> {
+  const html = emailLayout({
+    title: `Relance — ${invoiceNumber}`,
+    preheader: `${orgName} vous rappelle la facture ${invoiceNumber}.`,
+    bodyHtml: paragraphsToHtml(body) || `<p style="margin:0;font-size:15px;color:${BRAND.text};">Bonjour ${escapeHtml(clientName)}, nous vous rappelons la facture ${escapeHtml(invoiceNumber)}.</p>`,
+    footerNote: 'OVYXORA CashFlow AI — relance générée et validée par votre équipe finance.',
+  })
+
+  return deliverMail({
+    to,
+    subject: `${orgName} — ${subject}`,
+    html,
+    template: 'INVOICE_REMINDER',
   })
 }
