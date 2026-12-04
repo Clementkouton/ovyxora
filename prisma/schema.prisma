@@ -1,0 +1,393 @@
+// ===========================================================================
+// OVYXORA — Schéma relationnel complet
+// ---------------------------------------------------------------------------
+// Contrainte d'environnement d'exécution : SQLite (client Prisma SQLite).
+// Adaptations appliquées sans perte fonctionnelle :
+//   1. Les énumérations strictes (GlobalRole, MemberRole, ModuleType, etc.)
+//      sont stockées en String et validées côté application via les
+//      constantes TypeScript + Zod (voir src/lib/security/rbac.ts).
+//   2. SQLite ne supporte ni les listes scalaires ni le type Json :
+//      les champs multi-valeurs (skills, activeModules, items, etc.) sont
+//      stockés en String sérialisée JSON et manipulés via des helpers dédiés.
+// Migration ultérieure vers PostgreSQL/Neon : basculer provider = "postgresql",
+// transformer ces champs en enum/listes natives — les modèles et relations
+// restent identiques.
+// ===========================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Utilisateurs & identité
+// ---------------------------------------------------------------------------
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  passwordHash   String
+  name           String
+  phone          String?
+  avatarUrl      String?
+  // GlobalRole : BUSINESS_USER | CONNECT_USER
+  globalRole     String    @default("CONNECT_USER")
+  emailVerified  Boolean   @default(false)
+  otpCode        String?
+  otpExpiresAt   DateTime?
+  resetToken     String?
+  resetExpiresAt DateTime?
+  // Candidats : CV principal (PDF)
+  cvUrl          String?
+  // JSON sérialisé : string[] des compétences du candidat
+  skills         String    @default("[]")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  ownedOrganizations Organization[]       @relation("OrganizationOwner")
+  memberships        OrganizationMember[]
+  applications       Application[]        @relation("ApplicationCandidate")
+  customerProfile    Customer[]           @relation("CustomerUser")
+  clientBookings     Booking[]            @relation("BookingClient")
+  staffBookings      Booking[]            @relation("BookingStaff")
+  recordedExpenses   Expense[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+}
+
+// ---------------------------------------------------------------------------
+// Organisations & espaces Business
+// ---------------------------------------------------------------------------
+
+model Organization {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  description String?
+  sector      String?
+  city        String?
+  country     String?
+  // Taille d'équipe : "1" | "2-10" | "11-50" | "50+"
+  teamSize    String?
+  // Devise : FCFA | EUR | USD
+  currency    String  @default("FCFA")
+  logoUrl     String?
+  // JSON sérialisé : ModuleType[] actifs (TALENT_AI | CASHFLOW_AI | BOOKLY_PRO | OVYXORA_AI)
+  activeModules String @default("[]")
+  // PlanType : FREEMIUM | PRO | ENTERPRISE
+  plan        String  @default("FREEMIUM")
+  isPublic    Boolean @default(true)
+  // JSON sérialisé : horaires d'ouverture par jour de la semaine
+  businessHours String @default("{}")
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner         User                 @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members       OrganizationMember[]
+  invitations   Invitation[]
+  jobOffers     JobOffer[]
+  applications  Application[]
+  customers     Customer[]
+  invoices      Invoice[]
+  expenses      Expense[]
+  services      Service[]
+  bookings      Booking[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  @@index([ownerId])
+}
+
+model OrganizationMember {
+  id             String   @id @default(cuid())
+  userId         String
+  organizationId String
+  // MemberRole : OWNER | ADMIN | HR_MANAGER | FINANCE_MANAGER | ACCOUNTANT | SALES | PLANNING_MANAGER | STAFF
+  role           String   @default("STAFF")
+  jobTitle       String?
+  isActive       Boolean  @default(true)
+  invitedBy      String?
+  joinedAt       DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+  @@index([userId])
+}
+
+model Invitation {
+  id             String   @id @default(cuid())
+  email          String
+  organizationId String
+  // MemberRole : OWNER | ADMIN | HR_MANAGER | FINANCE_MANAGER | ACCOUNTANT | SALES | PLANNING_MANAGER | STAFF
+  role           String   @default("STAFF")
+  token          String   @unique
+  expiresAt      DateTime
+  accepted       Boolean  @default(false)
+  invitedBy      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+// ---------------------------------------------------------------------------
+// Module TALENT AI — Recrutement & scoring IA
+// ---------------------------------------------------------------------------
+
+model JobOffer {
+  id             String   @id @default(cuid())
+  organizationId String
+  title          String
+  department     String?
+  location       String?
+  // Type de contrat : CDI | CDD | Stage | Freelance
+  contractType   String   @default("CDI")
+  salaryMin      Float?
+  salaryMax      Float?
+  description    String   @default("")
+  requirements   String   @default("")
+  // JobStatus : DRAFT | PUBLISHED | CLOSED
+  status         String   @default("DRAFT")
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@index([organizationId])
+  @@index([status])
+}
+
+model Application {
+  id             String    @id @default(cuid())
+  jobOfferId     String
+  organizationId String
+  candidateId    String
+  cvUrl          String?
+  coverLetter    String?
+  // Score IA du CV : 0 à 100
+  aiScore        Int       @default(0)
+  // JSON sérialisé : string[] — 3 points forts détectés par l'IA
+  aiStrengths    String    @default("[]")
+  // JSON sérialisé : string[] — 2 points de vigilance détectés par l'IA
+  aiWeaknesses   String    @default("[]")
+  aiSummary      String?
+  // ApplicationStatus : NEW | SCREENING | INTERVIEW | OFFER | HIRED | REJECTED
+  status         String    @default("NEW")
+  interviewDate  DateTime?
+  interviewLink  String?
+  notes          String?
+  createdAt      DateTime  @default(now())
+
+  jobOffer     JobOffer     @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  candidate    User         @relation("ApplicationCandidate", fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([jobOfferId])
+  @@index([candidateId])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Module CASHFLOW AI — CRM, facturation, dépenses
+// ---------------------------------------------------------------------------
+
+model Customer {
+  id             String   @id @default(cuid())
+  organizationId String
+  // Optionnel : compte OVYXORA Connect lié
+  userId         String?
+  name           String
+  email          String?
+  phone          String?
+  companyName    String?
+  address        String?
+  isProspect     Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation("CustomerUser", fields: [userId], references: [id], onDelete: SetNull)
+  invoices     Invoice[]
+
+  @@index([organizationId])
+  @@index([userId])
+}
+
+model Invoice {
+  id             String    @id @default(cuid())
+  organizationId String
+  customerId     String
+  // Numérotation séquentielle par organisation : DEV-2026-0001 | FAC-2026-0001
+  number         String
+  // InvoiceType : QUOTE | INVOICE
+  type           String    @default("INVOICE")
+  // InvoiceStatus : DRAFT | SENT | PAID | OVERDUE | CANCELLED
+  status         String    @default("DRAFT")
+  // JSON sérialisé : [{ description, quantity, unitPrice, taxRate }]
+  items          String    @default("[]")
+  subtotal       Float     @default(0)
+  taxTotal       Float     @default(0)
+  discount       Float     @default(0)
+  total          Float     @default(0)
+  currency       String    @default("FCFA")
+  dueDate        DateTime?
+  paidAt         DateTime?
+  // PaymentMethod : CASH | BANK_TRANSFER | CARD | MOBILE_MONEY
+  paymentMethod  String?
+  notes          String?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  booking      Booking?
+
+  @@unique([organizationId, number])
+  @@index([organizationId])
+  @@index([customerId])
+  @@index([status])
+}
+
+model Expense {
+  id             String   @id @default(cuid())
+  organizationId String
+  title          String
+  category       String   @default("Autre")
+  amount         Float
+  currency       String   @default("FCFA")
+  date           DateTime @default(now())
+  receiptUrl     String?
+  recordedById   String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  recordedBy   User         @relation(fields: [recordedById], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+// ---------------------------------------------------------------------------
+// Module BOOKLYPRO — Prestations & réservations
+// ---------------------------------------------------------------------------
+
+model Service {
+  id              String   @id @default(cuid())
+  organizationId  String
+  title           String
+  description     String?
+  category        String?
+  durationMinutes Int      @default(30)
+  price           Float    @default(0)
+  currency        String   @default("FCFA")
+  isActive        Boolean  @default(true)
+  // JSON sérialisé : string[] des identifiants User (prestataires assignés)
+  assignedStaffIds String  @default("[]")
+  createdAt       DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bookings     Booking[]
+
+  @@index([organizationId])
+}
+
+model Booking {
+  id              String   @id @default(cuid())
+  organizationId  String
+  serviceId       String
+  clientId        String
+  staffId         String?
+  startTime       DateTime
+  endTime         DateTime
+  // BookingStatus : PENDING | CONFIRMED | COMPLETED | CANCELLED
+  status          String   @default("PENDING")
+  clientNotes     String?
+  // Pont automatique CashFlow AI : facture générée à la confirmation
+  invoiceId       String?  @unique
+  reminder24hSent Boolean  @default(false)
+  reminder1hSent  Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  client       User         @relation("BookingClient", fields: [clientId], references: [id], onDelete: Cascade)
+  staff        User?        @relation("BookingStaff", fields: [staffId], references: [id], onDelete: SetNull)
+  invoice      Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([serviceId])
+  @@index([clientId])
+  @@index([status])
+  @@index([startTime])
+}
+
+// ---------------------------------------------------------------------------
+// Plateforme transverse — Notifications & audit
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id             String   @id @default(cuid())
+  userId         String
+  organizationId String?
+  title          String
+  message        String
+  // INFO | SUCCESS | WARNING | ALERT
+  type           String   @default("INFO")
+  isRead         Boolean  @default(false)
+  actionUrl      String?
+  createdAt      DateTime @default(now())
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([organizationId])
+  @@index([isRead])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String?
+  userId         String?
+  action         String
+  entityType     String?
+  entityId       String?
+  // JSON sérialisé : contexte détaillé de l'action
+  details        String   @default("{}")
+  ipAddress      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Journal d'emails transactionnels (Nodemailer / Gmail SMTP)
+// ---------------------------------------------------------------------------
+// Permet de tracer chaque envoi : SENT = remis au relais Gmail SMTP,
+// SIMULATED = contenu journalisé localement (identifiants Gmail absents),
+// FAILED = échec SMTP explicite.
+
+model MailLog {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  template  String
+  status    String   @default("SIMULATED")
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([to])
+  @@index([createdAt])
+}
