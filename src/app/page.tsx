@@ -3,16 +3,16 @@ import { LandingEspaces } from "@/components/landing/landing-espaces"
 import { LandingFooter } from "@/components/landing/landing-footer"
 import { LandingHero } from "@/components/landing/landing-hero"
 import { LandingModules } from "@/components/landing/landing-modules"
-import { LandingNav } from "@/components/landing/landing-nav"
 import { LandingPricing } from "@/components/landing/landing-pricing"
 import { LandingSteps } from "@/components/landing/landing-steps"
 import { LandingTrust } from "@/components/landing/landing-trust"
+import { Navbar } from "@/components/marketing/navbar"
 
 /**
  * OVYXORA — Landing Page SaaS haute conversion (style Saazio / Shadcn SaaS).
  *
  * 9 sections complètes :
- *   1. Navigation flottante glassmorphism      (components/landing/landing-nav.tsx)
+ *   1. Navigation principale publique          (components/marketing/navbar.tsx)
  *   2. Hero + Dashboard interactif 4 onglets   (components/landing/landing-hero.tsx)
  *   3. Confiance & secteurs cibles             (components/landing/landing-trust.tsx)
  *   4. Deux Espaces Connectés Business/Connect (components/landing/landing-espaces.tsx)
@@ -25,8 +25,8 @@ import { LandingTrust } from "@/components/landing/landing-trust"
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-white text-[#172554] antialiased">
-      {/* 1 — Navigation flottante */}
-      <LandingNav />
+      {/* 1 — Navigation principale publique */}
+      <Navbar />
 
       <main>
         {/* 2 — Hero + mockup Dashboard interactif */}

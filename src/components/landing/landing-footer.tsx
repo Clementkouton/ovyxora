@@ -17,7 +17,7 @@ const COLONNES = [
     titre: "Produit",
     liens: [
       { label: "Fonctionnalités", href: "#fonctionnalites" },
-      { label: "Tarifs", href: "#tarifs" },
+      { label: "Tarifs détaillés", href: "/pricing" },
       { label: "FAQ", href: "#faq" },
       { label: "Se connecter", href: "/login" },
     ],
@@ -25,10 +25,10 @@ const COLONNES = [
   {
     titre: "Modules",
     liens: [
-      { label: "Talent AI", href: "#modules" },
-      { label: "CashFlow AI", href: "#modules" },
-      { label: "BooklyPro", href: "#modules" },
-      { label: "OVYXORA AI", href: "#modules" },
+      { label: "Talent AI", href: "/modules/talent-ai" },
+      { label: "CashFlow AI", href: "/modules/cashflow-ai" },
+      { label: "BooklyPro", href: "/modules/booklypro" },
+      { label: "OVYXORA AI", href: "/modules/ovyxora-ai" },
     ],
   },
   {
@@ -41,12 +41,12 @@ const COLONNES = [
     ],
   },
   {
-    titre: "Légal & Contact",
+    titre: "Entreprise & Légal",
     liens: [
-      { label: "Conditions générales", href: "#" },
-      { label: "Politique de confidentialité", href: "#" },
-      { label: "contact@ovyxora.com", href: "mailto:contact@ovyxora.com" },
-      { label: "Dakar · Abidjan · Paris", href: "#" },
+      { label: "À propos", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "Mentions légales", href: "/legal/mentions-legales" },
+      { label: "Politique de confidentialité", href: "/legal/confidentialite" },
     ],
   },
 ]
