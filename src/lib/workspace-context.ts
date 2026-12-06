@@ -24,8 +24,13 @@ export interface ActiveWorkspace {
     id: string
     name: string
     slug: string
+    description: string | null
+    sector: string | null
+    city: string | null
+    country: string | null
     currency: string
     activeModules: string
+    businessHours: string
     plan: string
     isPublic: boolean
   }
