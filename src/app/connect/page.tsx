@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { CalendarCheck, FileText, GraduationCap, Inbox } from "lucide-react"
+import { Briefcase, CalendarCheck, FileText, GraduationCap, Inbox } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { getCurrentUser } from "@/lib/session"
 import { formatDateTime, STATUS_LABELS } from "@/lib/format"
@@ -13,8 +13,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
  * OVYXORA — Tableau de bord Connect (candidat / client)
  * ---------------------------------------------------------------------------
  * Mes candidatures (avec score IA), mes rendez-vous à venir, profil CV.
- * Les offres d'emploi publiques arrivent au LOT 7 — les données existantes
- * sont déjà réelles et persistées.
+ * Découverte des offres publiques sur /emplois et réservation via /reserver/[slug].
+ * Les données existantes sont réelles et persistées.
  * ===========================================================================
  */
 
@@ -105,15 +105,27 @@ export default async function ConnectDashboardPage() {
               <CardDescription>Les cinq dernières, avec l&apos;analyse IA du CV.</CardDescription>
             </div>
           </div>
+          <Button asChild size="sm" variant="outline" className="gap-1.5">
+            <Link href="/emplois">
+              <Briefcase className="size-3.5" />
+              Voir les offres
+            </Link>
+          </Button>
         </CardHeader>
         <CardContent>
           {applications.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-6 text-center">
               <Inbox className="size-6 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
-                Aucune candidature pour l&apos;instant. Les offres publiées par les organisations
-                OVYXORA apparaîtront ici dès leur mise en ligne.
+                Aucune candidature pour l&apos;instant. Parcourez les offres publiées par les
+                organisations OVYXORA et postulez avec votre CV en deux minutes.
               </p>
+              <Button asChild size="sm" className="gap-1.5">
+                <Link href="/emplois">
+                  <Briefcase className="size-3.5" />
+                  Parcourir les offres d&apos;emploi
+                </Link>
+              </Button>
             </div>
           ) : (
             <div className="flex flex-col gap-2">

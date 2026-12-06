@@ -158,7 +158,7 @@ export async function requireBusinessMembership(
 // ---------------------------------------------------------------------------
 
 export type ActionAuthorization =
-  | { ok: true; user: CurrentUser; role: MemberRole; organization: { id: string; name: string; currency: string; activeModules: string; ownerId: string } }
+  | { ok: true; user: CurrentUser; role: MemberRole; organization: { id: string; name: string; slug: string; currency: string; activeModules: string; ownerId: string } }
   | { ok: false; error: string }
 
 /**
