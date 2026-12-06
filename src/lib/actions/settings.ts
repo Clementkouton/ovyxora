@@ -1,53 +1,45 @@
 "use server"
 
-import { headers } from "next/headers"
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { authorizeAction } from "@/lib/session"
+import { parseJsonArray, MODULE_TYPES, type ModuleType } from "@/lib/rbac-core"
 import { AUDIT_ACTIONS, logAudit } from "@/lib/security/audit"
 import {
-  modulesUpdateSchema,
   organizationUpdateSchema,
+  modulesUpdateSchema,
   organizationVisibilitySchema,
 } from "@/lib/validations"
-import { firstFormError, type FormState } from "@/lib/actions/types"
+import type { AuthActionState } from "@/lib/actions/types"
 
 /**
  * ===========================================================================
- * OVYXORA — Server Actions Paramètres de l'organisation (LOT 3)
+ * OVYXORA — Server Actions des paramètres d'organisation (LOT 3)
  * ---------------------------------------------------------------------------
- * Identité & devise, horaires d'ouverture (utilisés par BooklyPro),
- * activation des modules, visibilité publique de la page de réservation.
- * Accès : permission manage_org (Propriétaire / Administrateur).
+ * Identité de la structure et horaires d'ouverture, activation/désactivation
+ * des modules métier, visibilité publique. Toutes les actions exigent la
+ * permission `manage_org` (Propriétaire / Administrateur).
  * ===========================================================================
  */
 
-async function getClientIp(): Promise<string> {
-  try {
-    const headerList = await headers()
-    const forwarded = headerList.get("x-forwarded-for")
-    if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown"
-    return headerList.get("x-real-ip")?.trim() || "unknown"
-  } catch {
-    return "unknown"
-  }
+function firstZodError(error: { issues: Array<{ message: string }> }): string {
+  return error.issues[0]?.message ?? "Les informations transmises sont incomplètes."
 }
 
 // ---------------------------------------------------------------------------
-// 1. Identité + devise + horaires hebdomadaires
+// 1. Identité de l'organisation + horaires d'ouverture
 // ---------------------------------------------------------------------------
 
 export async function updateOrganizationAction(
-  _prevState: FormState,
+  _prevState: AuthActionState,
   formData: FormData
-): Promise<FormState> {
-  const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const
-  const businessHours = days.map((day) => ({
-    day,
-    enabled: formData.get(`hours_${day}_enabled`) === "on",
-    openTime: String(formData.get(`hours_${day}_open`) ?? "09:00"),
-    closeTime: String(formData.get(`hours_${day}_close`) ?? "18:00"),
-  }))
+): Promise<AuthActionState> {
+  let businessHoursRaw: unknown = []
+  try {
+    businessHoursRaw = JSON.parse(formData.get("businessHours")?.toString() ?? "[]")
+  } catch {
+    businessHoursRaw = []
+  }
 
   const parsed = organizationUpdateSchema.safeParse({
     organizationId: formData.get("organizationId"),
@@ -57,150 +49,149 @@ export async function updateOrganizationAction(
     city: formData.get("city"),
     country: formData.get("country"),
     currency: formData.get("currency"),
-    businessHours,
+    businessHours: businessHoursRaw,
   })
   if (!parsed.success) {
-    return { error: firstFormError(parsed.error) }
-  }
-  const { organizationId, name, description, sector, city, country, currency } = parsed.data
-
-  for (const day of parsed.data.businessHours) {
-    if (day.enabled && day.openTime >= day.closeTime) {
-      return { error: `Les horaires du ${day.day} sont incohérents : l'ouverture doit précéder la fermeture.` }
-    }
+    return { error: firstZodError(parsed.error) }
   }
 
-  const authorization = await authorizeAction(organizationId, { permission: "manage_org" })
-  if (!authorization.ok) {
-    return { error: authorization.error }
+  const auth = await authorizeAction(parsed.data.organizationId, { permission: "manage_org" })
+  if (!auth.ok) {
+    return { error: auth.error }
   }
 
-  try {
-    await prisma.organization.update({
-      where: { id: organizationId },
-      data: {
-        name,
-        description: description && description.length > 0 ? description : null,
-        sector,
-        city,
-        country,
-        currency,
-        businessHours: JSON.stringify(parsed.data.businessHours),
-      },
-    })
-  } catch {
-    return { error: "La mise à jour de l'organisation a échoué. Veuillez réessayer." }
-  }
+  const hoursConfig = Object.fromEntries(
+    parsed.data.businessHours.map((day) => [
+      day.day,
+      { enabled: day.enabled, openTime: day.openTime, closeTime: day.closeTime },
+    ])
+  )
+
+  await prisma.organization.update({
+    where: { id: auth.organization.id },
+    data: {
+      name: parsed.data.name,
+      description:
+        parsed.data.description && parsed.data.description.length > 0 ? parsed.data.description : null,
+      sector: parsed.data.sector,
+      city: parsed.data.city,
+      country: parsed.data.country,
+      currency: parsed.data.currency,
+      businessHours: JSON.stringify(hoursConfig),
+    },
+  })
 
   await logAudit({
-    organizationId,
-    userId: authorization.user.id,
+    userId: auth.user.id,
+    organizationId: auth.organization.id,
     action: AUDIT_ACTIONS.ORG_UPDATED,
     entityType: "Organization",
-    entityId: organizationId,
-    details: { name, sector, city, currency },
-    ipAddress: await getClientIp(),
+    entityId: auth.organization.id,
+    details: { name: parsed.data.name, currency: parsed.data.currency },
   })
 
   revalidatePath("/business/settings")
   revalidatePath("/business/dashboard")
-  return { success: "Identité, devise et horaires enregistrés avec succès." }
+
+  return { success: "Paramètres de l'organisation enregistrés avec succès." }
 }
 
 // ---------------------------------------------------------------------------
-// 2. Activation / désactivation d'un module
+// 2. Activation / désactivation d'un module métier
 // ---------------------------------------------------------------------------
 
-export async function updateOrganizationModulesAction(
-  _prevState: FormState,
+export async function toggleModuleAction(
+  _prevState: AuthActionState,
   formData: FormData
-): Promise<FormState> {
+): Promise<AuthActionState> {
   const parsed = modulesUpdateSchema.safeParse({
     organizationId: formData.get("organizationId"),
     module: formData.get("module"),
-    enabled: formData.get("enabled") === "on" || formData.get("enabled") === "true",
+    enabled: formData.get("enabled") === "true",
   })
   if (!parsed.success) {
-    return { error: firstFormError(parsed.error) }
-  }
-  const { organizationId, module, enabled } = parsed.data
-
-  const authorization = await authorizeAction(organizationId, { permission: "manage_org" })
-  if (!authorization.ok) {
-    return { error: authorization.error }
+    return { error: firstZodError(parsed.error) }
   }
 
-  const current = JSON.parse(authorization.organization.activeModules || "[]") as string[]
-  const next = enabled
-    ? Array.from(new Set([...current, module]))
-    : current.filter((value) => value !== module)
-  if (next.length === 0) {
-    return { error: "Au moins un module doit rester activé sur votre organisation." }
+  const auth = await authorizeAction(parsed.data.organizationId, { permission: "manage_org" })
+  if (!auth.ok) {
+    return { error: auth.error }
   }
+
+  const current = parseJsonArray(auth.organization.activeModules).filter((value): value is ModuleType =>
+    MODULE_TYPES.includes(value as ModuleType)
+  )
+
+  const next = parsed.data.enabled
+    ? current.includes(parsed.data.module)
+      ? current
+      : [...current, parsed.data.module]
+    : current.filter((moduleType) => moduleType !== parsed.data.module)
 
   await prisma.organization.update({
-    where: { id: organizationId },
+    where: { id: auth.organization.id },
     data: { activeModules: JSON.stringify(next) },
   })
+
   await logAudit({
-    organizationId,
-    userId: authorization.user.id,
+    userId: auth.user.id,
+    organizationId: auth.organization.id,
     action: AUDIT_ACTIONS.ORG_MODULES_UPDATED,
     entityType: "Organization",
-    entityId: organizationId,
-    details: { module, enabled, modules: next },
-    ipAddress: await getClientIp(),
+    entityId: auth.organization.id,
+    details: { module: parsed.data.module, enabled: parsed.data.enabled },
   })
 
   revalidatePath("/business/settings")
   revalidatePath("/business/dashboard")
-  return {
-    success: enabled
-      ? "Module activé — il apparaît dès à présent dans votre espace."
-      : "Module désactivé — les données existantes sont conservées.",
-  }
+  revalidatePath("/business/talent")
+  revalidatePath("/business/cashflow")
+  revalidatePath("/business/bookly")
+  revalidatePath("/business/copilote")
+
+  return { success: parsed.data.enabled ? "Module activé : l'espace de travail est mis à jour." : "Module désactivé : l'espace de travail est mis à jour." }
 }
 
 // ---------------------------------------------------------------------------
-// 3. Visibilité publique (page de réservation en ligne)
+// 3. Visibilité publique de l'organisation
 // ---------------------------------------------------------------------------
 
 export async function updateOrganizationVisibilityAction(
-  _prevState: FormState,
+  _prevState: AuthActionState,
   formData: FormData
-): Promise<FormState> {
+): Promise<AuthActionState> {
   const parsed = organizationVisibilitySchema.safeParse({
     organizationId: formData.get("organizationId"),
-    isPublic: formData.get("isPublic") === "on" || formData.get("isPublic") === "true",
+    isPublic: formData.get("isPublic") === "true",
   })
   if (!parsed.success) {
-    return { error: firstFormError(parsed.error) }
+    return { error: firstZodError(parsed.error) }
   }
-  const { organizationId, isPublic } = parsed.data
 
-  const authorization = await authorizeAction(organizationId, { permission: "manage_org" })
-  if (!authorization.ok) {
-    return { error: authorization.error }
+  const auth = await authorizeAction(parsed.data.organizationId, { permission: "manage_org" })
+  if (!auth.ok) {
+    return { error: auth.error }
   }
 
   await prisma.organization.update({
-    where: { id: organizationId },
-    data: { isPublic },
+    where: { id: auth.organization.id },
+    data: { isPublic: parsed.data.isPublic },
   })
+
   await logAudit({
-    organizationId,
-    userId: authorization.user.id,
+    userId: auth.user.id,
+    organizationId: auth.organization.id,
     action: AUDIT_ACTIONS.ORG_VISIBILITY_UPDATED,
     entityType: "Organization",
-    entityId: organizationId,
-    details: { isPublic },
-    ipAddress: await getClientIp(),
+    entityId: auth.organization.id,
+    details: { isPublic: parsed.data.isPublic },
   })
 
   revalidatePath("/business/settings")
+
   return {
-    success: isPublic
-      ? "Votre organisation est désormais visible publiquement : réservation en ligne activée."
-      : "Votre organisation est privée : la page de réservation en ligne est désactivée.",
+    success: parsed.data.isPublic
+      ? "Votre organisation est désormais visible sur les pages publiques OVYXORA."
+      : "Votre organisation est masquée des pages publiques OVYXORA.",
   }
 }

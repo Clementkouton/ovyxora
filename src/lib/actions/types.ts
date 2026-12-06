@@ -18,19 +18,59 @@ export interface AuthActionState {
 
 export const INITIAL_AUTH_STATE: AuthActionState = { error: null, success: null, email: null }
 
-/** État générique des formulaires métier (modules, équipe, CashFlow…). */
-export interface FormState {
-  error?: string | null
-  success?: string | null
+/** Aperçu public d'une invitation en attente (formulaire d'inscription). */
+export interface InvitationPreview {
+  token: string
+  organizationName: string
+  roleLabel: string
+  email: string
 }
 
-export const INITIAL_FORM_STATE: FormState = { error: null, success: null }
+/** Propriété transmise au formulaire d'inscription via le lien d'invitation. */
+export interface InvitationProps {
+  token: string
+  organizationName: string
+  roleLabel: string
+  email: string
+}
 
-/** Convertit une erreur Zod en premier message français exploitable. */
-export function firstFormError(error: unknown): string {
-  if (error && typeof error === "object" && "issues" in error) {
-    const issues = (error as { issues: Array<{ message?: string }> }).issues
-    return issues[0]?.message ?? "Les données saisies sont invalides."
-  }
-  return "Les données saisies sont invalides."
+/** État des actions Talent AI (génération IA de fiche de poste incluse). */
+export interface TalentActionState {
+  error?: string | null
+  success?: string | null
+  /** Fiche de poste générée par le moteur IA (description). */
+  generatedDescription?: string | null
+  /** Fiche de poste générée par le moteur IA (prérequis). */
+  generatedRequirements?: string | null
+}
+
+export const INITIAL_TALENT_STATE: TalentActionState = {
+  error: null,
+  success: null,
+  generatedDescription: null,
+  generatedRequirements: null,
+}
+
+/** État des actions CashFlow AI (brouillon de relance IA inclus). */
+export interface CashFlowActionState {
+  error?: string | null
+  success?: string | null
+  /** Objet du brouillon de relance généré par l'IA. */
+  reminderSubject?: string | null
+  /** Corps du brouillon de relance généré par l'IA. */
+  reminderBody?: string | null
+}
+
+export const INITIAL_CASHFLOW_STATE: CashFlowActionState = {
+  error: null,
+  success: null,
+  reminderSubject: null,
+  reminderBody: null,
+}
+
+/** État du copilote OVYXORA AI. */
+export interface CopilotActionState {
+  error?: string | null
+  /** Réponse du copilote (texte structuré, lignes courtes). */
+  answer?: string | null
 }
