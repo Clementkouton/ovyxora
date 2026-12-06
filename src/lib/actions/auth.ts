@@ -120,9 +120,11 @@ export async function registerAction(
 
   const passwordHash = await hashPassword(password)
   const { otpCode, otpExpiresAt } = generateOtpData()
+  const inviteTokenRaw = formData.get("invite")?.toString().trim() ?? ""
 
+  let createdUserId: string
   try {
-    await prisma.user.create({
+    const created = await prisma.user.create({
       data: {
         email,
         passwordHash,
@@ -134,6 +136,7 @@ export async function registerAction(
         otpExpiresAt,
       },
     })
+    createdUserId = created.id
   } catch (error) {
     const code = (error as { code?: string })?.code
     if (code === "P2002") {
@@ -145,6 +148,44 @@ export async function registerAction(
 
   await sendOtpEmail(email, name, otpCode)
   await logAudit({ userId: null, action: AUDIT_ACTIONS.AUTH_REGISTER, entityType: "User", details: { email, accountType }, ipAddress: ip })
+
+  // Inscription via un lien d'invitation : rattachement immédiat à
+  // l'organisation émettrice (le membership devient actif dès la vérification).
+  if (inviteTokenRaw) {
+    try {
+      const invitation = await prisma.invitation.findUnique({ where: { token: inviteTokenRaw } })
+      if (
+        invitation &&
+        !invitation.accepted &&
+        invitation.expiresAt > new Date() &&
+        invitation.email === email
+      ) {
+        await prisma.$transaction([
+          prisma.organizationMember.create({
+            data: {
+              userId: createdUserId,
+              organizationId: invitation.organizationId,
+              role: invitation.role,
+              invitedBy: invitation.invitedBy ?? null,
+            },
+          }),
+          prisma.invitation.update({
+            where: { id: invitation.id },
+            data: { accepted: true },
+          }),
+        ])
+        await logAudit({
+          userId: createdUserId,
+          organizationId: invitation.organizationId,
+          action: AUDIT_ACTIONS.TEAM_MEMBER_JOINED,
+          entityType: "OrganizationMember",
+          details: { email, role: invitation.role, mode: "invitation" },
+        })
+      }
+    } catch (error) {
+      console.error("[OVYXORA AUTH] Rattachement d'invitation impossible :", error)
+    }
+  }
 
   redirect(`/verify-email?email=${encodeURIComponent(email)}`)
 }
@@ -192,7 +233,10 @@ export async function verifyOtpAction(
   await logAudit({ userId: user.id, action: AUDIT_ACTIONS.AUTH_VERIFY_EMAIL, entityType: "User", entityId: user.id, ipAddress: ip })
 
   if (user.globalRole === "BUSINESS_USER") {
-    redirect("/onboarding")
+    const membershipCount = await prisma.organizationMember.count({
+      where: { userId: user.id, isActive: true },
+    })
+    redirect(membershipCount > 0 ? "/business/dashboard" : "/onboarding")
   }
   redirect("/connect")
 }
