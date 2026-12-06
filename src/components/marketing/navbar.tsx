@@ -143,17 +143,17 @@ export function Navbar() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.98 }}
                   transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="absolute left-1/2 top-full z-50 w-[34rem] -translate-x-1/2 pt-2"
+                  className="absolute left-1/2 top-full z-50 w-[560px] -translate-x-1/2 pt-2"
                 >
-                  <div className="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xl shadow-slate-900/10">
-                    <div className="grid grid-cols-2 gap-1">
+                  <div className="whitespace-normal rounded-2xl border border-slate-200/80 bg-white shadow-xl shadow-slate-900/10">
+                    <div className="grid grid-cols-2 gap-3 p-4">
                       {OVYXORA_MODULES.map((module) => {
                         const Icon = module.icon
                         return (
                           <Link
                             key={module.slug}
                             href={module.href}
-                            className="group flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-slate-50"
+                            className="group flex min-w-0 items-start gap-3 rounded-xl p-3 transition-colors hover:bg-slate-50"
                           >
                             <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#172554] transition-colors group-hover:bg-[#F59E0B]">
                               <Icon
@@ -161,11 +161,11 @@ export function Navbar() {
                                 stroke={1.8}
                               />
                             </span>
-                            <span className="min-w-0">
+                            <span className="min-w-0 flex-1">
                               <span className="block text-sm font-bold text-[#172554]">
                                 {module.name}
                               </span>
-                              <span className="mt-0.5 block text-xs leading-snug text-slate-500">
+                              <span className="mt-0.5 block line-clamp-2 text-xs leading-relaxed text-slate-500">
                                 {module.tagline}
                               </span>
                             </span>
@@ -175,7 +175,7 @@ export function Navbar() {
                     </div>
                     <Link
                       href="/modules"
-                      className="mt-1 flex items-center justify-center gap-1.5 rounded-xl bg-slate-50 px-3 py-2.5 text-sm font-semibold text-[#172554] transition-colors hover:bg-[#172554] hover:text-white"
+                      className="mx-4 mb-4 flex items-center justify-center gap-1.5 rounded-xl bg-slate-50 px-3 py-2.5 text-sm font-semibold text-[#172554] transition-colors hover:bg-[#172554] hover:text-white"
                     >
                       Voir tous les modules
                       <IconArrowRight className="h-4 w-4 text-[#F59E0B]" stroke={2} />
@@ -289,11 +289,11 @@ export function Navbar() {
                             className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-[#172554]"
                           >
                             <Icon className="h-4 w-4 shrink-0 text-[#F59E0B]" stroke={1.8} />
-                            <span className="min-w-0">
+                            <span className="min-w-0 flex-1">
                               <span className="block font-semibold text-[#172554]">
                                 {module.name}
                               </span>
-                              <span className="block truncate text-xs text-slate-500">
+                              <span className="block line-clamp-2 text-xs leading-relaxed text-slate-500">
                                 {module.tagline}
                               </span>
                             </span>
