@@ -1,39 +1,165 @@
-import { redirect } from "next/navigation"
-import { Receipt } from "lucide-react"
+import { prisma } from "@/lib/prisma"
 import { getActiveWorkspace } from "@/lib/workspace-context"
 import { requireBusinessMembership } from "@/lib/session"
-import { ModulePlaceholder } from "@/components/business/module-placeholder"
+import { hasPermission } from "@/lib/rbac-core"
+import { signInvoiceToken } from "@/lib/invoice-token"
+import { CashFlowView } from "@/app/business/cashflow/cashflow-client"
+
+/**
+ * ===========================================================================
+ * OVYXORA — Page CashFlow AI (LOT 5)
+ * ---------------------------------------------------------------------------
+ * CRM clients, devis et factures, dépenses, relances IA et prévision de
+ * trésorerie à 30 / 60 / 90 jours. Lecture : finance_read ; écriture :
+ * finance_write / sales_write selon l'objet ; dépenses et encaissements :
+ * accounting_write.
+ * ===========================================================================
+ */
 
 export const metadata = { title: "CashFlow AI" }
 
-/** OVYXORA — CashFlow AI (interface complète au LOT 5). Accès : Finance/Admin/Owner. */
+const DAY_MS = 24 * 3600 * 1000
+
 export default async function CashflowPage() {
   const workspace = await getActiveWorkspace({ redirectTo: "/business/cashflow" })
-  if (!workspace.organization.activeModules.includes("CASHFLOW_AI")) {
-    redirect("/business/dashboard")
-  }
   const guard = await requireBusinessMembership(workspace.organization.id, {
     module: "CASHFLOW_AI",
-    permission: ["finance_read", "finance_write"],
+    permission: ["finance_read", "sales_write"],
   })
-  if (!guard.ok) {
-    redirect("/business/dashboard")
-  }
+
+  const organizationId = workspace.organization.id
+  const role = guard.membership.role
+
+  const canSell = hasPermission(role, "sales_write") || hasPermission(role, "finance_write")
+  const canFinance = hasPermission(role, "finance_write")
+  const canAccount = hasPermission(role, "accounting_write") || canFinance
+
+  const now = new Date()
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+  const threeMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 2, 1)
+  const in30 = new Date(now.getTime() + 30 * DAY_MS)
+  const in60 = new Date(now.getTime() + 60 * DAY_MS)
+  const in90 = new Date(now.getTime() + 90 * DAY_MS)
+
+  const [
+    customers,
+    invoices,
+    expenses,
+    paidThisMonth,
+    unpaidAggregate,
+    expensesThisMonth,
+    expensesQuarter,
+    due30,
+    due60,
+    due90,
+  ] = await Promise.all([
+    prisma.customer.findMany({
+      where: { organizationId },
+      include: { _count: { select: { invoices: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.invoice.findMany({
+      where: { organizationId },
+      include: { customer: { select: { id: true, name: true, email: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 150,
+    }),
+    prisma.expense.findMany({
+      where: { organizationId },
+      include: { recordedBy: { select: { name: true } } },
+      orderBy: { date: "desc" },
+      take: 80,
+    }),
+    prisma.invoice.aggregate({
+      where: { organizationId, status: "PAID", paidAt: { gte: monthStart } },
+      _sum: { total: true },
+    }),
+    prisma.invoice.aggregate({
+      where: { organizationId, status: { in: ["SENT", "OVERDUE"] }, type: "INVOICE" },
+      _sum: { total: true },
+    }),
+    prisma.expense.aggregate({
+      where: { organizationId, date: { gte: monthStart } },
+      _sum: { amount: true },
+    }),
+    prisma.expense.aggregate({
+      where: { organizationId, date: { gte: threeMonthsAgo } },
+      _sum: { amount: true },
+    }),
+    prisma.invoice.aggregate({
+      where: { organizationId, status: { in: ["SENT", "OVERDUE"] }, type: "INVOICE", dueDate: { gte: now, lte: in30 } },
+      _sum: { total: true },
+    }),
+    prisma.invoice.aggregate({
+      where: { organizationId, status: { in: ["SENT", "OVERDUE"] }, type: "INVOICE", dueDate: { gte: now, lte: in60 } },
+      _sum: { total: true },
+    }),
+    prisma.invoice.aggregate({
+      where: { organizationId, status: { in: ["SENT", "OVERDUE"] }, type: "INVOICE", dueDate: { gte: now, lte: in90 } },
+      _sum: { total: true },
+    }),
+  ])
+
+  const expenseMonthlyAverage = (expensesQuarter._sum?.amount ?? 0) / 3
 
   return (
-    <ModulePlaceholder
-      icon={Receipt}
-      title="CashFlow AI"
-      tagline="Facturation, dépenses et trésorerie intelligentes"
-      lot="Interface complète au LOT 5"
-      bulletPoints={[
-        "Base clients et prospects avec coordonnées complètes",
-        "Devis et factures numérotés automatiquement (DEV-2026-0001 / FAC-2026-0001)",
-        "Export PDF aux couleurs de la charte et envoi par e-mail au client",
-        "Suivi des paiements : espèces, virement, carte, Mobile Money",
-        "Relances d'impayés rédigées par l'IA (ton courtois ou ferme)",
-        "Prévision de trésorerie à 30, 60 et 90 jours",
-      ]}
+    <CashFlowView
+      organizationId={organizationId}
+      currency={workspace.organization.currency}
+      canSell={canSell}
+      canFinance={canFinance}
+      canAccount={canAccount}
+      kpis={{
+        paidThisMonth: paidThisMonth._sum?.total ?? 0,
+        unpaidTotal: unpaidAggregate._sum?.total ?? 0,
+        expensesThisMonth: expensesThisMonth._sum?.amount ?? 0,
+        expenseMonthlyAverage,
+        expectedIn30: due30._sum?.total ?? 0,
+        expectedIn60: due60._sum?.total ?? 0,
+        expectedIn90: due90._sum?.total ?? 0,
+      }}
+      customers={customers.map((customer) => ({
+        id: customer.id,
+        name: customer.name,
+        email: customer.email,
+        phone: customer.phone,
+        companyName: customer.companyName,
+        address: customer.address,
+        isProspect: customer.isProspect,
+        invoicesCount: customer._count.invoices,
+        createdAt: customer.createdAt.toISOString(),
+      }))}
+      invoices={invoices.map((invoice) => ({
+        id: invoice.id,
+        number: invoice.number,
+        type: invoice.type,
+        status: invoice.status,
+        items: invoice.items,
+        subtotal: invoice.subtotal,
+        taxTotal: invoice.taxTotal,
+        discount: invoice.discount,
+        total: invoice.total,
+        currency: invoice.currency,
+        dueDate: invoice.dueDate ? invoice.dueDate.toISOString() : null,
+        paidAt: invoice.paidAt ? invoice.paidAt.toISOString() : null,
+        paymentMethod: invoice.paymentMethod,
+        notes: invoice.notes,
+        createdAt: invoice.createdAt.toISOString(),
+        customerId: invoice.customer.id,
+        customerName: invoice.customer.name,
+        customerEmail: invoice.customer.email,
+        viewToken: signInvoiceToken(invoice.id),
+      }))}
+      expenses={expenses.map((expense) => ({
+        id: expense.id,
+        title: expense.title,
+        category: expense.category,
+        amount: expense.amount,
+        currency: expense.currency,
+        date: expense.date.toISOString(),
+        receiptUrl: expense.receiptUrl,
+        recordedByName: expense.recordedBy.name,
+      }))}
     />
   )
 }
