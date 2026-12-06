@@ -17,6 +17,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 export const metadata = { title: "Offres d'emploi" }
 
+// Les offres dépendent de la base : rendu à la demande (aucune requête Prisma
+// au moment du build — indispensable sur Vercel où .env n'est pas committé).
+export const dynamic = "force-dynamic"
+
 export default async function EmploisPage() {
   const offers = await prisma.jobOffer.findMany({
     where: {
