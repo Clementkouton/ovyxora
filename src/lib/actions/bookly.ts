@@ -2,24 +2,23 @@
 
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
-import { authorizeAction } from "@/lib/session"
+import { authorizeAction, getAppUrl } from "@/lib/session"
+import { hasPermission } from "@/lib/rbac-core"
 import { AUDIT_ACTIONS, logAudit } from "@/lib/security/audit"
-import { manualBookingSchema } from "@/lib/validations"
+import { findOrCreateClientUser } from "@/lib/client-user"
 import { computeAvailableSlots } from "@/lib/booking-availability"
 import { runCashflowBridge } from "@/lib/booking-bridge"
-import { sendBookingConfirmationEmail } from "@/lib/mail"
-import { findOrCreateClientUser } from "@/lib/client-user"
-import { formatCurrency, formatSequentialNumber } from "@/lib/format"
+import { serviceSchema, bookingStatusSchema, manualBookingSchema, publicBookingSchema } from "@/lib/validations"
 import type { CashFlowActionState } from "@/lib/actions/types"
 
 /**
  * ===========================================================================
  * OVYXORA — Server Actions BooklyPro (LOT 6a)
  * ---------------------------------------------------------------------------
- * Agenda de l'équipe : réservations manuelles validées par le moteur de
- * disponibilités (horaires hebdo + chevauchements), e-mail de confirmation
- * Nodemailer à la création, cycle de vie (confirmer / terminer / annuler)
- * avec pont automatique BooklyPro → CashFlow AI (facture générée).
+ * Catalogue de prestations, agenda de l'équipe (réservations manuelles avec
+ * validation des créneaux via le moteur de disponibilités), cycle de vie des
+ * rendez-vous avec pont automatique BooklyPro → CashFlow AI à la confirmation,
+ * et tunnel de réservation public OVYXORA Connect (/reserver/[slug]).
  * ===========================================================================
  */
 
@@ -27,8 +26,164 @@ function firstZodError(error: { issues: Array<{ message: string }> }): string {
   return error.issues[0]?.message ?? "Les informations transmises sont incomplètes."
 }
 
+interface BookingLike {
+  id: string
+  serviceId: string
+  staffId: string | null
+  organizationId: string
+}
+
+/**
+ * Garde de statut : booking_manage_all, ou booking_manage_own limité aux
+ * réservations dont l'utilisateur est le prestataire assigné.
+ */
+async function authorizeBooking(
+  booking: BookingLike,
+  organizationId: string
+): Promise<{ ok: true; role: string; userId: string; organizationName: string } | { ok: false; error: string }> {
+  const auth = await authorizeAction(organizationId, {
+    module: "BOOKLY_PRO",
+    permission: ["booking_manage_all", "booking_manage_own"],
+  })
+  if (!auth.ok) {
+    return { ok: false, error: auth.error }
+  }
+  if (auth.organization.id !== booking.organizationId) {
+    return { ok: false, error: "Réservation introuvable dans votre organisation." }
+  }
+  const canAll = hasPermission(auth.role, "booking_manage_all")
+  if (!canAll && booking.staffId !== auth.user.id) {
+    return {
+      ok: false,
+      error: "Vous ne pouvez gérer que les rendez-vous qui vous sont assignés.",
+    }
+  }
+  return { ok: true, role: auth.role, userId: auth.user.id, organizationName: auth.organization.name }
+}
+
 // ---------------------------------------------------------------------------
-// 1. Création manuelle d'une réservation (agenda de l'équipe)
+// 1. Création d'une prestation
+// ---------------------------------------------------------------------------
+
+export async function createServiceAction(
+  _prevState: CashFlowActionState,
+  formData: FormData
+): Promise<CashFlowActionState> {
+  let staffIds: unknown = []
+  try {
+    staffIds = JSON.parse(formData.get("assignedStaffIds")?.toString() ?? "[]")
+  } catch {
+    staffIds = []
+  }
+
+  const parsed = serviceSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    title: formData.get("title"),
+    description: formData.get("description") ?? "",
+    category: formData.get("category") ?? "",
+    durationMinutes: formData.get("durationMinutes"),
+    price: formData.get("price"),
+    currency: formData.get("currency") ?? "",
+    isActive: formData.get("isActive") !== "false",
+    assignedStaffIds: staffIds,
+  })
+  if (!parsed.success) {
+    return { error: firstZodError(parsed.error) }
+  }
+
+  const auth = await authorizeAction(parsed.data.organizationId, {
+    module: "BOOKLY_PRO",
+    permission: "booking_manage_all",
+  })
+  if (!auth.ok) {
+    return { error: auth.error }
+  }
+
+  // Seuls les membres actifs de l'organisation peuvent être assignés.
+  const memberUserIds = await prisma.organizationMember.findMany({
+    where: { organizationId: auth.organization.id, isActive: true },
+    select: { userId: true },
+  })
+  const assignable = new Set(memberUserIds.map((member) => member.userId))
+  const assignedStaffIds = parsed.data.assignedStaffIds.filter((id) => assignable.has(id))
+
+  const service = await prisma.service.create({
+    data: {
+      organizationId: auth.organization.id,
+      title: parsed.data.title,
+      description:
+        parsed.data.description && parsed.data.description.length > 0 ? parsed.data.description : null,
+      category: parsed.data.category && parsed.data.category.length > 0 ? parsed.data.category : null,
+      durationMinutes: parsed.data.durationMinutes,
+      price: parsed.data.price,
+      currency: parsed.data.currency,
+      isActive: parsed.data.isActive,
+      assignedStaffIds: JSON.stringify(assignedStaffIds),
+    },
+  })
+
+  await logAudit({
+    userId: auth.user.id,
+    organizationId: auth.organization.id,
+    action: AUDIT_ACTIONS.SERVICE_CREATED,
+    entityType: "Service",
+    entityId: service.id,
+    details: { title: parsed.data.title, price: parsed.data.price, currency: parsed.data.currency },
+  })
+
+  revalidatePath("/business/bookly")
+  revalidatePath(`/reserver/${auth.organization.slug}`)
+
+  return { success: `Prestation « ${parsed.data.title} » ajoutée au catalogue.` }
+}
+
+// ---------------------------------------------------------------------------
+// 2. Activation / désactivation d'une prestation
+// ---------------------------------------------------------------------------
+
+export async function toggleServiceAction(
+  _prevState: CashFlowActionState,
+  formData: FormData
+): Promise<CashFlowActionState> {
+  const organizationId = formData.get("organizationId")?.toString() ?? ""
+  const serviceId = formData.get("serviceId")?.toString() ?? ""
+  const isActive = formData.get("isActive") === "true"
+  if (!organizationId || !serviceId) {
+    return { error: "Les informations de la prestation sont incomplètes." }
+  }
+
+  const auth = await authorizeAction(organizationId, {
+    module: "BOOKLY_PRO",
+    permission: "booking_manage_all",
+  })
+  if (!auth.ok) {
+    return { error: auth.error }
+  }
+
+  const service = await prisma.service.findUnique({ where: { id: serviceId } })
+  if (!service || service.organizationId !== auth.organization.id) {
+    return { error: "Prestation introuvable dans votre organisation." }
+  }
+
+  await prisma.service.update({ where: { id: service.id }, data: { isActive } })
+
+  await logAudit({
+    userId: auth.user.id,
+    organizationId: auth.organization.id,
+    action: AUDIT_ACTIONS.SERVICE_UPDATED,
+    entityType: "Service",
+    entityId: service.id,
+    details: { title: service.title, isActive },
+  })
+
+  revalidatePath("/business/bookly")
+  revalidatePath(`/reserver/${auth.organization.slug}`)
+
+  return { success: isActive ? "Prestation activée : elle rejoint la réservation en ligne." : "Prestation désactivée de la réservation en ligne." }
+}
+
+// ---------------------------------------------------------------------------
+// 3. Réservation manuelle (agenda de l'équipe)
 // ---------------------------------------------------------------------------
 
 export async function createManualBookingAction(
@@ -58,16 +213,13 @@ export async function createManualBookingAction(
     return { error: auth.error }
   }
 
-  const service = await prisma.service.findUnique({
-    where: { id: parsed.data.serviceId },
-    select: { id: true, title: true, durationMinutes: true, price: true, currency: true, organizationId: true },
-  })
+  const service = await prisma.service.findUnique({ where: { id: parsed.data.serviceId } })
   if (!service || service.organizationId !== auth.organization.id) {
     return { error: "Prestation introuvable dans votre organisation." }
   }
 
   // Le prestataire : celui choisi (si gestion globale) sinon l'utilisateur courant.
-  const canAll = auth.role === "OWNER" || auth.role === "ADMIN" || auth.role === "PLANNING_MANAGER"
+  const canAll = hasPermission(auth.role, "booking_manage_all")
   const staffId = canAll && parsed.data.staffId && parsed.data.staffId.length > 0 ? parsed.data.staffId : auth.user.id
 
   const membership = await prisma.organizationMember.findUnique({
@@ -130,13 +282,7 @@ export async function createManualBookingAction(
     action: AUDIT_ACTIONS.BOOKING_CREATED,
     entityType: "Booking",
     entityId: booking.id,
-    details: {
-      service: service.title,
-      client: client.email,
-      staffId,
-      startTime: startTime.toISOString(),
-      manual: true,
-    },
+    details: { service: service.title, client: client.email, staffId, startTime: startTime.toISOString(), manual: true },
   })
 
   revalidatePath("/business/bookly")
@@ -148,217 +294,187 @@ export async function createManualBookingAction(
 }
 
 // ---------------------------------------------------------------------------
-// 2. Changement de statut (confirmer / terminer / annuler) + pont CashFlow AI
+// 4. Changement de statut d'une réservation (+ pont CashFlow AI)
 // ---------------------------------------------------------------------------
 
 export async function updateBookingStatusAction(
   _prevState: CashFlowActionState,
   formData: FormData
 ): Promise<CashFlowActionState> {
-  const organizationId = formData.get("organizationId")?.toString() ?? ""
-  const bookingId = formData.get("bookingId")?.toString() ?? ""
-  const status = formData.get("status")?.toString() ?? ""
-  if (!organizationId || !bookingId) {
-    return { error: "Les informations de la réservation sont incomplètes." }
-  }
-  if (!["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"].includes(status)) {
-    return { error: "Statut de réservation invalide." }
-  }
-
-  const auth = await authorizeAction(organizationId, {
-    module: "BOOKLY_PRO",
-    permission: ["booking_manage_all", "booking_manage_own"],
+  const parsed = bookingStatusSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    bookingId: formData.get("bookingId"),
+    status: formData.get("status"),
   })
-  if (!auth.ok) {
-    return { error: auth.error }
+  if (!parsed.success) {
+    return { error: firstZodError(parsed.error) }
   }
 
   const booking = await prisma.booking.findUnique({
-    where: { id: bookingId },
+    where: { id: parsed.data.bookingId },
     include: {
-      service: { select: { id: true, title: true, durationMinutes: true } },
-      client: { select: { id: true, name: true, email: true, phone: true } },
+      service: { select: { title: true } },
+      client: { select: { name: true } },
     },
   })
-  if (!booking || booking.organizationId !== auth.organization.id) {
-    return { error: "Réservation introuvable dans votre organisation." }
+  if (!booking) {
+    return { error: "Réservation introuvable." }
   }
-  if (booking.status === status) {
+
+  const guard = await authorizeBooking(booking, parsed.data.organizationId)
+  if (!guard.ok) {
+    return { error: guard.error }
+  }
+  if (booking.status === parsed.data.status) {
     return { error: "Cette réservation possède déjà ce statut." }
-  }
-  // booking_manage_own : seulement ses propres rendez-vous.
-  const canAll = auth.role === "OWNER" || auth.role === "ADMIN" || auth.role === "PLANNING_MANAGER"
-  if (!canAll && booking.staffId !== auth.user.id) {
-    return { error: "Vous ne pouvez gérer que les rendez-vous qui vous sont assignés." }
   }
 
   await prisma.booking.update({
     where: { id: booking.id },
-    data: { status },
+    data: { status: parsed.data.status },
   })
 
-  // Pont automatique : à la CONFIRMATION, facture brouillon générée dans CashFlow AI.
   let bridgeMessage = ""
-  if (status === "CONFIRMED" && !booking.invoiceId) {
+  if (parsed.data.status === "CONFIRMED") {
     bridgeMessage = await runCashflowBridge(booking.id)
-    await logAudit({
-      userId: auth.user.id,
-      organizationId: auth.organization.id,
-      action: AUDIT_ACTIONS.BOOKING_STATUS_CHANGED,
-      entityType: "Booking",
-      entityId: booking.id,
-      details: { status, bridge: "cashflow" },
-    })
   }
 
-  if (status === "CANCELLED") {
+  if (parsed.data.status === "CANCELLED") {
     await prisma.notification.create({
       data: {
         userId: booking.clientId,
-        organizationId: auth.organization.id,
+        organizationId: booking.organizationId,
         title: "Rendez-vous annulé",
-        message: `Votre rendez-vous « ${booking.service.title} » chez ${auth.organization.name} a été annulé.`,
+        message: `Votre rendez-vous « ${booking.service.title} » chez ${guard.organizationName} a été annulé par l'organisation.`,
         type: "WARNING",
         actionUrl: "/connect",
       },
     })
-    await logAudit({
-      userId: auth.user.id,
-      organizationId: auth.organization.id,
-      action: AUDIT_ACTIONS.BOOKING_CANCELLED,
-      entityType: "Booking",
-      entityId: booking.id,
-      details: { from: booking.status, to: status },
-    })
   }
+
+  await logAudit({
+    userId: guard.userId,
+    organizationId: booking.organizationId,
+    action:
+      parsed.data.status === "CANCELLED"
+        ? AUDIT_ACTIONS.BOOKING_CANCELLED
+        : AUDIT_ACTIONS.BOOKING_STATUS_CHANGED,
+    entityType: "Booking",
+    entityId: booking.id,
+    details: { service: booking.service.title, from: booking.status, to: parsed.data.status },
+  })
 
   revalidatePath("/business/bookly")
   revalidatePath("/business/cashflow")
   revalidatePath("/business/dashboard")
 
   return {
-    success: `Rendez-vous mis à jour (${status.toLowerCase()})${bridgeMessage ? ` — ${bridgeMessage}` : ""}.`,
+    success: `Rendez-vous ${parsed.data.status === "CONFIRMED" ? "confirmé" : parsed.data.status === "COMPLETED" ? "marqué terminé" : parsed.data.status === "CANCELLED" ? "annulé" : "mis à jour"}${bridgeMessage ? ` — ${bridgeMessage}` : ""}.`,
   }
 }
 
 // ---------------------------------------------------------------------------
-// 3. Rappel e-mail manuel pour un rendez-vous (Nodemailer / Gmail)
+// 5. Réservation publique (tunnel /reserver/[slug])
 // ---------------------------------------------------------------------------
 
-export async function sendBookingReminderAction(
+export async function createPublicBookingAction(
   _prevState: CashFlowActionState,
   formData: FormData
 ): Promise<CashFlowActionState> {
-  const organizationId = formData.get("organizationId")?.toString() ?? ""
-  const bookingId = formData.get("bookingId")?.toString() ?? ""
-  if (!organizationId || !bookingId) {
-    return { error: "Les informations du rappel sont incomplètes." }
-  }
-
-  const auth = await authorizeAction(organizationId, {
-    module: "BOOKLY_PRO",
-    permission: ["booking_manage_all", "booking_manage_own"],
-  })
-  if (!auth.ok) {
-    return { error: auth.error }
-  }
-
-  const booking = await prisma.booking.findUnique({
-    where: { id: bookingId },
-    include: {
-      service: { select: { title: true } },
-      client: { select: { id: true, name: true, email: true } },
-    },
-  })
-  if (!booking || booking.organizationId !== auth.organization.id) {
-    return { error: "Réservation introuvable dans votre organisation." }
-  }
-
-  const delivery = await sendBookingConfirmationEmail(
-    booking.client.email,
-    booking.client.name,
-    auth.organization.name,
-    booking.service.title,
-    booking.startTime
-  )
-
-  await logAudit({
-    userId: auth.user.id,
-    organizationId: auth.organization.id,
-    action: AUDIT_ACTIONS.BOOKING_STATUS_CHANGED,
-    entityType: "Booking",
-    entityId: booking.id,
-    details: { action: "reminder", mailStatus: delivery.status },
-  })
-
-  revalidatePath("/business/bookly")
-
-  return {
-    success:
-      delivery.delivered
-        ? `Rappel envoyé à ${booking.client.email} pour « ${booking.service.title} ».`
-        : `Rappel simulé (SMTP non configuré) : le contenu est journalisé dans MailLog.`,
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 4. Catalogue : création d'une prestation (durée, tarif, devise)
-// ---------------------------------------------------------------------------
-
-export async function createServiceAction(
-  _prevState: CashFlowActionState,
-  formData: FormData
-): Promise<CashFlowActionState> {
-  const parsed = serviceSchema.safeParse({
-    organizationId: formData.get("organizationId"),
-    title: formData.get("title"),
-    description: formData.get("description") ?? "",
-    category: formData.get("category") ?? "",
-    durationMinutes: formData.get("durationMinutes"),
-    price: formData.get("price"),
-    currency: formData.get("currency") ?? "",
-    isActive: formData.get("isActive") !== "false",
-    assignedStaffIds: [],
+  const parsed = publicBookingSchema.safeParse({
+    orgSlug: formData.get("orgSlug"),
+    serviceId: formData.get("serviceId"),
+    staffId: formData.get("staffId") ?? "",
+    date: formData.get("date"),
+    slot: formData.get("slot"),
+    clientName: formData.get("clientName"),
+    clientEmail: formData.get("clientEmail"),
+    clientPhone: formData.get("clientPhone") ?? "",
+    notes: formData.get("notes") ?? "",
   })
   if (!parsed.success) {
     return { error: firstZodError(parsed.error) }
   }
 
-  const auth = await authorizeAction(parsed.data.organizationId, {
-    module: "BOOKLY_PRO",
-    permission: "booking_manage_all",
+  const organization = await prisma.organization.findUnique({
+    where: { slug: parsed.data.orgSlug },
+    select: { id: true, name: true, slug: true, isPublic: true, activeModules: true },
   })
-  if (!auth.ok) {
-    return { error: auth.error }
+  if (!organization || !organization.isPublic || !organization.activeModules.includes("BOOKLY_PRO")) {
+    return { error: "Cette organisation n'accepte pas les réservations en ligne." }
   }
 
-  const service = await prisma.service.create({
+  const service = await prisma.service.findUnique({ where: { id: parsed.data.serviceId } })
+  if (!service || service.organizationId !== organization.id || !service.isActive) {
+    return { error: "Prestation indisponible." }
+  }
+
+  const staffId = parsed.data.staffId && parsed.data.staffId.length > 0 ? parsed.data.staffId : null
+
+  const availability = await computeAvailableSlots({
+    organizationId: organization.id,
+    serviceId: service.id,
+    staffId,
+    date: parsed.data.date,
+  })
+  if (!availability.slots.includes(parsed.data.slot)) {
+    return { error: availability.message ?? "Créneau indisponible : choisissez un autre horaire." }
+  }
+
+  const client = await findOrCreateClientUser({
+    email: parsed.data.clientEmail,
+    name: parsed.data.clientName,
+    phone: parsed.data.clientPhone,
+  })
+
+  const startTime = new Date(`${parsed.data.date}T${parsed.data.slot}:00`)
+  const endTime = new Date(startTime.getTime() + service.durationMinutes * 60 * 1000)
+
+  const booking = await prisma.booking.create({
     data: {
-      organizationId: auth.organization.id,
-      title: parsed.data.title,
-      description:
-        parsed.data.description && parsed.data.description.length > 0 ? parsed.data.description : null,
-      category: parsed.data.category && parsed.data.category.length > 0 ? parsed.data.category : null,
-      durationMinutes: parsed.data.durationMinutes,
-      price: parsed.data.price,
-      currency: parsed.data.currency,
-      isActive: parsed.data.isActive,
-      assignedStaffIds: "[]",
+      organizationId: organization.id,
+      serviceId: service.id,
+      clientId: client.id,
+      staffId,
+      startTime,
+      endTime,
+      status: "PENDING",
+      clientNotes: parsed.data.notes && parsed.data.notes.length > 0 ? parsed.data.notes : null,
+    },
+  })
+
+  const appUrl = await getAppUrl()
+
+  await prisma.notification.create({
+    data: {
+      userId: client.id,
+      organizationId: organization.id,
+      title: "Demande de rendez-vous reçue",
+      message: `Votre demande pour « ${service.title} » chez ${organization.name} (${startTime.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}) a été transmise. Vous recevrez une confirmation.`,
+      type: "INFO",
+      actionUrl: "/connect",
     },
   })
 
   await logAudit({
-    userId: auth.user.id,
-    organizationId: auth.organization.id,
-    action: AUDIT_ACTIONS.SERVICE_CREATED,
-    entityType: "Service",
-    entityId: service.id,
-    details: { title: parsed.data.title, price: parsed.data.price, currency: parsed.data.currency },
+    userId: client.id,
+    organizationId: organization.id,
+    action: AUDIT_ACTIONS.BOOKING_CREATED,
+    entityType: "Booking",
+    entityId: booking.id,
+    details: {
+      service: service.title,
+      client: client.email,
+      startTime: startTime.toISOString(),
+      source: "public",
+      accountCreated: client.created,
+    },
   })
 
   revalidatePath("/business/bookly")
+  revalidatePath("/business/dashboard")
 
   return {
-    success: `Prestation « ${parsed.data.title} » ajoutée au catalogue (${formatCurrency(parsed.data.price, parsed.data.currency)} / ${parsed.data.durationMinutes} min).`,
+    success: `Demande envoyée ! ${organization.name} confirmera votre rendez-vous « ${service.title} ». Vous recevrez un e-mail de confirmation et pourrez suivre votre rendez-vous sur ${appUrl.replace(/^https?:\/\//, "")}/connect.`,
   }
 }
