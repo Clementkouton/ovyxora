@@ -146,7 +146,24 @@ export async function registerAction(
     return { error: "La création du compte a échoué. Veuillez réessayer dans quelques instants." }
   }
 
-  await sendOtpEmail(email, name, otpCode)
+  // L'envoi de l'e-mail OTP est isolé : une erreur SMTP Gmail (identifiants
+  // invalides, quota dépassé, réseau) est journalisée sans faire planter la
+  // création du compte — l'utilisateur poursuit vers la page de vérification,
+  // où il pourra demander un nouveau code.
+  try {
+    const delivery = await sendOtpEmail(email, name, otpCode)
+    if (!delivery.delivered && delivery.error) {
+      console.error(
+        `[OVYXORA AUTH] Code OTP non délivré à ${email} (statut : ${delivery.status}) : ${delivery.error}`
+      )
+    }
+  } catch (error) {
+    console.error(
+      `[OVYXORA AUTH] Envoi du code OTP impossible vers ${email} — le compte reste créé :`,
+      error
+    )
+  }
+
   await logAudit({ userId: null, action: AUDIT_ACTIONS.AUTH_REGISTER, entityType: "User", details: { email, accountType }, ipAddress: ip })
 
   // Inscription via un lien d'invitation : rattachement immédiat à
@@ -187,6 +204,9 @@ export async function registerAction(
     }
   }
 
+  // IMPORTANT : redirect() est volontairement en dehors de tout try/catch —
+  // il lève NEXT_REDIRECT, une erreur de contrôle interceptée par Next.js ;
+  // l'enfermer avalerait la redirection et ferait planter l'action.
   redirect(`/verify-email?email=${encodeURIComponent(email)}`)
 }
 
@@ -270,7 +290,18 @@ export async function resendOtpAction(email: string): Promise<{ error?: string; 
     where: { id: user.id },
     data: { otpCode, otpExpiresAt },
   })
-  await sendOtpEmail(normalizedEmail, user.name, otpCode)
+  try {
+    await sendOtpEmail(normalizedEmail, user.name, otpCode)
+  } catch (error) {
+    console.error(
+      `[OVYXORA AUTH] Renvoi du code OTP impossible vers ${normalizedEmail} :`,
+      error
+    )
+    return {
+      error:
+        "Le code a été régénéré, mais l'e-mail n'a pas pu être envoyé. Veuillez réessayer dans quelques instants.",
+    }
+  }
 
   return { success: "Un nouveau code de vérification vient d'être envoyé par e-mail." }
 }
@@ -322,7 +353,16 @@ export async function loginAction(
       where: { id: user.id },
       data: { otpCode, otpExpiresAt },
     })
-    await sendOtpEmail(user.email, user.name, otpCode)
+    try {
+      await sendOtpEmail(user.email, user.name, otpCode)
+    } catch (error) {
+      console.error(
+        `[OVYXORA AUTH] Envoi du code OTP impossible vers ${user.email} — redirection vers la vérification maintenue :`,
+        error
+      )
+    }
+    // IMPORTANT : redirect() reste en dehors de tout bloc try/catch — il lève
+    // une erreur de contrôle NEXT_REDIRECT que Next.js doit intercepter.
     redirect(`/verify-email?email=${encodeURIComponent(user.email)}`)
   }
 
