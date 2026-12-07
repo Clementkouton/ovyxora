@@ -4,6 +4,7 @@ import { verifyInvoiceToken } from "@/lib/invoice-token"
 import { formatCurrency, formatDate, formatDateTime, STATUS_LABELS } from "@/lib/format"
 import { parseJsonArray } from "@/lib/rbac-core"
 import { PrintButton } from "@/app/facture/[id]/print-button"
+import { SaspayCheckoutButton } from "@/components/payments/saspay-checkout-button"
 
 /**
  * ===========================================================================
@@ -173,6 +174,34 @@ export default async function PublicInvoicePage({ params, searchParams }: Invoic
         <div className="rounded-xl border border-border bg-muted/50 p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Notes</p>
           <p className="mt-2 whitespace-pre-line text-sm">{invoice.notes}</p>
+        </div>
+      ) : null}
+
+      {/* Règlement en ligne SasPay (Mobile Money / Cartes) — factures en attente uniquement */}
+      {invoice.status === "SENT" || invoice.status === "OVERDUE" ? (
+        <div className="rounded-2xl border-2 border-[#F59E0B]/60 bg-amber-50/60 p-5 dark:border-amber-500/40 dark:bg-amber-500/10 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-600 dark:text-amber-400">
+                Règlement sécurisé SasPay
+              </p>
+              <p className="mt-1.5 text-sm font-semibold text-[#172554] dark:text-white">
+                Payez cette facture en ligne par Mobile Money ou carte bancaire.
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Montant dû : {formatCurrency(invoice.total, invoice.currency)} — confirmation et reçu automatiques par e-mail.
+              </p>
+            </div>
+            <SaspayCheckoutButton
+              className="w-full sm:w-64"
+              payload={{
+                purpose: "INVOICE_PAYMENT",
+                invoiceId: invoice.id,
+                invoiceToken: tokenValue,
+              }}
+              label={`Payer ${formatCurrency(invoice.total, invoice.currency)}`}
+            />
+          </div>
         </div>
       ) : null}
 

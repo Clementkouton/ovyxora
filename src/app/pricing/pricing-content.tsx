@@ -11,6 +11,7 @@ import {
   IconX,
 } from "@tabler/icons-react"
 import { motion } from "framer-motion"
+import { SaspayCheckoutButton } from "@/components/payments/saspay-checkout-button"
 
 /**
  * OVYXORA — Contenu interactif de la page Tarifs.
@@ -302,16 +303,28 @@ export function PricingContent() {
                 ))}
               </ul>
 
-              <Link
-                href={plan.href}
-                className={`mt-7 flex items-center justify-center rounded-full px-6 py-3 text-sm font-bold transition-all hover:-translate-y-0.5 ${
-                  plan.populaire
-                    ? "bg-[#F59E0B] text-white shadow-lg shadow-amber-500/30 hover:bg-[#d97706]"
-                    : "border border-[#172554]/15 bg-white text-[#172554] hover:border-[#172554]/40 hover:bg-slate-50"
-                }`}
-              >
-                {plan.cta}
-              </Link>
+              {plan.populaire ? (
+                <SaspayCheckoutButton
+                  payload={{
+                    purpose: "SUBSCRIPTION",
+                    plan: "PRO",
+                    billingPeriod: annuel ? "ANNUAL" : "MONTHLY",
+                  }}
+                  label={`${plan.cta} — SasPay`}
+                  redirectToRegisterWhenAnonymous
+                />
+              ) : (
+                <Link
+                  href={plan.href}
+                  className={`mt-7 flex items-center justify-center rounded-full px-6 py-3 text-sm font-bold transition-all hover:-translate-y-0.5 ${
+                    plan.populaire
+                      ? "bg-[#F59E0B] text-white shadow-lg shadow-amber-500/30 hover:bg-[#d97706]"
+                      : "border border-[#172554]/15 bg-white text-[#172554] hover:border-[#172554]/40 hover:bg-slate-50"
+                  }`}
+                >
+                  {plan.cta}
+                </Link>
+              )}
             </motion.div>
           )
         })}
