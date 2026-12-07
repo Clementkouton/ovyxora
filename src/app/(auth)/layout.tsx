@@ -1,3 +1,4 @@
+import Image from "next/image"
 import Link from "next/link"
 import type { ReactNode } from "react"
 
@@ -33,9 +34,18 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
       {/* En-tête */}
       <header className="relative z-10 flex items-center justify-between px-6 py-5 sm:px-10">
-        <Link href="/" className="group flex items-center gap-2">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-amber-500 font-extrabold text-[#0f172a] shadow-lg shadow-amber-500/30 transition-transform group-hover:scale-105">
-            O
+        <Link href="/" className="group flex items-center gap-2.5">
+          {/* Logo officiel OVYXORA — icône sur pastille blanche (fond sombre),
+              les arcs bleu nuit du logo restent lisibles. */}
+          <span className="flex size-9 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-lg shadow-white/10 transition-transform group-hover:scale-105">
+            <Image
+              src="/logo-ovyxora-icon.png"
+              alt=""
+              width={384}
+              height={384}
+              priority
+              className="h-full w-full object-contain"
+            />
           </span>
           <span className="text-lg font-extrabold tracking-widest">
             OVY<span className="text-amber-400">XORA</span>

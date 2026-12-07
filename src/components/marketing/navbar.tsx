@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -9,7 +10,6 @@ import {
   IconGridDots,
   IconLayoutGrid,
   IconMenu2,
-  IconOrbit,
 } from "@tabler/icons-react"
 import { AnimatePresence, motion } from "framer-motion"
 import { Sheet } from "@/components/ui/sheet"
@@ -26,7 +26,8 @@ const NAV_LINKS = [
  * OVYXORA — Barre de navigation publique principale.
  *
  * Alignement garanti sur une seule ligne (whitespace-nowrap) :
- *  - gauche : logo OVYXORA (orbite bleu nuit / ambre) ;
+ *  - gauche : logo officiel OVYXORA (icône seule sur mobile, logo complet
+ *    icône + mot-symbole sur md/lg) ;
  *  - centre : Accueil, Modules (menu déroulant 2 colonnes avec icônes et
  *    accroches), Tarifs, À propos, Contact ;
  *  - droite : Espace Connect, Se connecter (contour), Démarrer gratuitement
@@ -78,24 +79,29 @@ export function Navbar() {
             : "border-white/50 bg-white/60 shadow-sm backdrop-blur-md"
         }`}
       >
-        {/* Logo */}
+        {/* Logo officiel OVYXORA — icône seule sur mobile (écran sm),
+            logo complet icône + mot-symbole sur md/lg (assets du client). */}
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2.5"
           aria-label="OVYXORA — Accueil"
         >
-          <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-[#172554] shadow-md shadow-slate-900/20">
-            <IconOrbit className="h-5 w-5 text-[#F59E0B]" stroke={1.8} />
-            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#F59E0B]" />
-          </span>
-          <span className="flex flex-col leading-none">
-            <span className="text-base font-bold tracking-tight text-[#172554]">
-              OVYXORA
-            </span>
-            <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-              Business Suite
-            </span>
-          </span>
+          <Image
+            src="/logo-ovyxora-icon.png"
+            alt=""
+            width={384}
+            height={384}
+            priority
+            className="h-9 w-9 object-contain md:hidden"
+          />
+          <Image
+            src="/logo-ovyxora-full.png"
+            alt=""
+            width={840}
+            height={198}
+            priority
+            className="hidden h-9 w-auto md:block"
+          />
         </Link>
 
         {/* Liens centraux (desktop) */}

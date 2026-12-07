@@ -1,11 +1,11 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import {
   IconArrowRight,
   IconMail,
   IconMapPin,
-  IconOrbit,
   IconRocket,
   IconWorld,
 } from "@tabler/icons-react"
@@ -126,10 +126,13 @@ export function LandingFooter() {
             {/* Marque */}
             <div className="lg:col-span-2">
               <Link href="/" className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#172554]">
-                  <IconOrbit className="h-5 w-5 text-[#F59E0B]" stroke={1.8} />
-                </span>
-                <span className="text-base font-bold tracking-tight text-[#172554]">OVYXORA</span>
+                <Image
+                  src="/logo-ovyxora-full.png"
+                  alt="OVYXORA"
+                  width={840}
+                  height={198}
+                  className="h-9 w-auto"
+                />
               </Link>
               <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-500">
                 La suite SaaS tout-en-un propulsée par l’IA : recrutement, facturation et réservations pour les
