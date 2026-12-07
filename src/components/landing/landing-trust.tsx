@@ -35,8 +35,9 @@ export function LandingTrust() {
         </Reveal>
       </div>
 
-      {/* Défilement des secteurs */}
-      <Reveal className="relative mt-8" y={16}>
+      {/* Défilement des secteurs — piste w-max clippée dans un rail w-full overflow-hidden :
+          sans ce rail, la piste (12 pilules) pousse la largeur de la page horizontalement. */}
+      <Reveal className="relative mt-8 w-full max-w-full overflow-hidden" y={16}>
         <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-[#f8fafc] to-transparent sm:w-28" />
         <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[#f8fafc] to-transparent sm:w-28" />
         <motion.div

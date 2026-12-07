@@ -24,11 +24,12 @@ import { Navbar } from "@/components/marketing/navbar"
  */
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-white text-[#172554] antialiased">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-white text-[#172554] antialiased">
       {/* 1 — Navigation principale publique */}
       <Navbar />
 
-      <main>
+      {/* Verrou anti-débordement horizontal : aucune section ne peut pousser la largeur de la page. */}
+      <main className="w-full max-w-full overflow-x-hidden">
         {/* 2 — Hero + mockup Dashboard interactif */}
         <LandingHero />
 

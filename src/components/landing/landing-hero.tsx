@@ -161,7 +161,7 @@ export function LandingHero() {
   const [tab, setTab] = useState<TabId>("globale")
 
   return (
-    <section className="relative overflow-hidden pb-16 pt-32 sm:pt-40 lg:pb-24 lg:pt-44">
+    <section className="relative w-full max-w-full overflow-hidden pb-16 pt-32 sm:pt-40 lg:pb-24 lg:pt-44">
       {/* Fond décoratif */}
       <div className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-32 left-1/2 h-[480px] w-[900px] -translate-x-1/2 rounded-full bg-[#172554]/[0.07] blur-3xl" />
@@ -261,15 +261,18 @@ export function LandingHero() {
           </span>
         </motion.div>
 
-        {/* Mockup navigateur — Dashboard interactif */}
+        {/* Mockup navigateur — Dashboard interactif
+            Contention stricte : w-full + max-w-5xl + la carte interne en overflow-hidden,
+            afin que la maquette ne pousse jamais la largeur de la page. */}
         <motion.div
           initial={{ opacity: 0, y: 48, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.85, delay: 0.4, ease: [0.21, 0.47, 0.32, 0.98] }}
-          className="relative mx-auto mt-14 max-w-5xl"
+          className="relative mx-auto mt-14 w-full max-w-5xl"
         >
-          {/* Halo */}
-          <div className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-[#172554]/10 via-transparent to-[#F59E0B]/15 blur-2xl" />
+          {/* Halo décoratif — strictement hors flux (absolute), clippé par la section parent
+              (overflow-hidden) et par le verrou overflow-x-hidden de <main>. */}
+          <div className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-[#172554]/10 via-transparent to-[#F59E0B]/15 blur-2xl" />
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15">
             {/* Barre navigateur */}
