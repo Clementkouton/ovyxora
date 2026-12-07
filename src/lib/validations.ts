@@ -326,6 +326,60 @@ export const manualBookingSchema = z.object({
 })
 
 // ---------------------------------------------------------------------------
+// Paiements SasPay
+// ---------------------------------------------------------------------------
+
+/** Intention de paiement envoyée au serveur — le montant est TOUJOURS recalculé côté backend. */
+export const paymentInitializeSchema = z
+  .object({
+    purpose: z.enum(["SUBSCRIPTION", "MODULE_ACTIVATION", "INVOICE_PAYMENT", "BOOKING_PAYMENT"]),
+    /** Requis pour SUBSCRIPTION et MODULE_ACTIVATION (espace Business). */
+    organizationId: z.string().min(1).optional(),
+    plan: z.enum(["PRO", "ENTERPRISE"]).optional(),
+    billingPeriod: z.enum(["MONTHLY", "ANNUAL"]).default("MONTHLY"),
+    /** Requis pour MODULE_ACTIVATION. */
+    module: z.enum(["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "OVYXORA_AI"]).optional(),
+    /** Requis pour INVOICE_PAYMENT (payable aussi depuis le lien public tokenisé). */
+    invoiceId: z.string().min(1).optional(),
+    invoiceToken: z.string().min(8).optional(),
+    /** Requis pour BOOKING_PAYMENT. */
+    bookingId: z.string().min(1).optional(),
+    /** Vérification légère d'identité pour un client Connect sans session. */
+    clientEmail: z.string().trim().toLowerCase().email("Adresse e-mail invalide.").optional(),
+    /** Devise du paiement (défaut : devise de l'organisation). */
+    currency: z.enum(["FCFA", "EUR", "USD"]).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.purpose === "SUBSCRIPTION") {
+      // Sans organizationId, le serveur résout l'organisation active de la session.
+      if (!data.plan) {
+        ctx.addIssue({ code: "custom", message: "Formule requise pour un abonnement.", path: ["plan"] })
+      }
+      if (data.plan === "ENTERPRISE") {
+        ctx.addIssue({
+          code: "custom",
+          message: "La formule Entreprise est sur-mesure : contactez l'équipe OVYXORA.",
+          path: ["plan"],
+        })
+      }
+    }
+    if (data.purpose === "MODULE_ACTIVATION") {
+      if (!data.organizationId) {
+        ctx.addIssue({ code: "custom", message: "Organisation requise pour activer un module.", path: ["organizationId"] })
+      }
+      if (!data.module) {
+        ctx.addIssue({ code: "custom", message: "Module à activer requis.", path: ["module"] })
+      }
+    }
+    if (data.purpose === "INVOICE_PAYMENT" && !data.invoiceId) {
+      ctx.addIssue({ code: "custom", message: "Facture à régler requise.", path: ["invoiceId"] })
+    }
+    if (data.purpose === "BOOKING_PAYMENT" && !data.bookingId) {
+      ctx.addIssue({ code: "custom", message: "Réservation à régler requise.", path: ["bookingId"] })
+    }
+  })
+
+// ---------------------------------------------------------------------------
 // Copilote OVYXORA AI & profil
 // ---------------------------------------------------------------------------
 

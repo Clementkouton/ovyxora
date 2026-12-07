@@ -336,7 +336,7 @@ export async function sendInvitationEmail(
   const roleLabel = MEMBER_ROLE_LABELS[role] ?? role
   const html = emailLayout({
     title: `Vous êtes invité(e) à rejoindre ${orgName}`,
-    preheader: `${orgName} vous invite à rejoindre son espace OVYXORA en tant que ${roleLabel}.`,
+    preheader: `${orgName} vous invite à rejoindre son espace OVYXORA BUSINESS.`,
     bodyHtml: `
       <p style="margin:0 0 12px 0;font-size:15px;color:${BRAND.text};">Bonjour,</p>
       <p style="margin:0;">L'organisation <strong style="color:${BRAND.navy};">${escapeHtml(orgName)}</strong> vous invite à rejoindre son espace OVYXORA BUSINESS.</p>
@@ -591,5 +591,76 @@ export async function deliverReminderEmail(
     subject: `${orgName} — ${subject}`,
     html,
     template: 'INVOICE_REMINDER',
+  })
+}
+
+// ---------------------------------------------------------------------------
+// 9. Reçu de paiement SasPay
+// ---------------------------------------------------------------------------
+// Envoyé automatiquement par le webhook sécurisé dès qu'une PaymentTransaction
+// passe en COMPLETED (abonnement, activation de module, facture, réservation).
+
+export interface PaymentReceiptInput {
+  to: string
+  recipientName: string
+  reference: string
+  purposeLabel: string
+  amountLabel: string
+  providerStatus: string
+  detailLines?: Array<{ label: string; value: string }>
+  cta?: { label: string; url: string }
+}
+
+export async function sendPaymentReceiptEmail(input: PaymentReceiptInput): Promise<MailDeliveryResult> {
+  const detailRows = (input.detailLines ?? [])
+    .map(
+      (line) =>
+        `<tr>
+          <td style="padding:6px 0;font-size:13px;color:${BRAND.textMuted};">${escapeHtml(line.label)}</td>
+          <td style="padding:6px 0;font-size:13px;font-weight:600;color:${BRAND.text};text-align:right;">${escapeHtml(line.value)}</td>
+        </tr>`
+    )
+    .join('')
+
+  const html = emailLayout({
+    title: 'Paiement confirmé — Merci !',
+    preheader: `Votre paiement ${input.amountLabel} (réf. ${input.reference}) a été confirmé.`,
+    bodyHtml: `
+      <p style="margin:0 0 12px 0;font-size:15px;color:${BRAND.text};">Bonjour <strong>${escapeHtml(input.recipientName)}</strong>,</p>
+      <p style="margin:0;">Nous confirmons la réception de votre paiement réglé via <strong style="color:${BRAND.navy};">SasPay</strong>. Votre service OVYXORA est déjà actif.</p>
+      ${highlightBox(`
+        <p style="margin:0 0 8px 0;font-size:12px;color:${BRAND.textMuted};text-transform:uppercase;letter-spacing:1px;">Récapitulatif du paiement</p>
+        <p style="margin:0;font-size:26px;font-weight:800;color:${BRAND.navy};">${escapeHtml(input.amountLabel)}</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;">
+          <tr>
+            <td style="padding:6px 0;font-size:13px;color:${BRAND.textMuted};">Objet</td>
+            <td style="padding:6px 0;font-size:13px;font-weight:600;color:${BRAND.text};text-align:right;">${escapeHtml(input.purposeLabel)}</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0;font-size:13px;color:${BRAND.textMuted};">Référence</td>
+            <td style="padding:6px 0;font-size:13px;font-weight:600;color:${BRAND.text};text-align:right;">${escapeHtml(input.reference)}</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0;font-size:13px;color:${BRAND.textMuted};">Statut</td>
+            <td style="padding:6px 0;font-size:13px;font-weight:700;color:${BRAND.success};text-align:right;">Confirmé</td>
+          </tr>
+          ${detailRows}
+        </table>
+      `, BRAND.amber, BRAND.amberLight)}
+      <p style="margin:12px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Ce reçu fait foi de votre règlement. Il est également enregistré dans votre espace OVYXORA et dans le journal d'audit de votre organisation.</p>
+    `,
+    footerNote: 'OVYXORA — paiements sécurisés SasPay (Mobile Money & cartes bancaires).',
+  })
+
+  let cta: { label: string; url: string } | undefined
+  if (input.cta) {
+    cta = { label: input.cta.label, url: input.cta.url }
+  }
+
+  return deliverMail({
+    to: input.to,
+    subject: `OVYXORA — Reçu de paiement ${input.amountLabel} (réf. ${input.reference})`,
+    html,
+    template: 'PAYMENT_RECEIPT',
   })
 }
