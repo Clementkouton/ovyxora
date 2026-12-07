@@ -27,6 +27,8 @@ export const RATE_LIMITS = {
   PASSWORD_RESET: { limit: 5, windowMs: 60 * 60 * 1000 },
   /** Appels IA (copilote OVYXORA AI, génération de contenu) : max 30 par 5 minutes. */
   AI_CALLS: { limit: 30, windowMs: 5 * 60 * 1000 },
+  /** Assistant conversationnel OVYXORA AI : max 20 requêtes par minute et par utilisateur/IP. */
+  AI_ASSISTANT: { limit: 20, windowMs: 60 * 1000 },
   /** Endpoints sensibles génériques : max 60 par minute. */
   SENSITIVE_API: { limit: 60, windowMs: 60 * 1000 },
 } as const satisfies Record<string, RateLimitConfig>
