@@ -138,5 +138,8 @@ export async function createOrganizationAction(
     return { error: "La création de l'organisation a échoué. Veuillez réessayer dans quelques instants." }
   }
 
+  // IMPORTANT : redirect() est volontairement en dehors de tout try/catch —
+  // il lève NEXT_REDIRECT, une erreur de contrôle interceptée par Next.js ;
+  // l'enfermer avalerait la redirection vers /business/dashboard.
   redirect("/business/dashboard")
 }

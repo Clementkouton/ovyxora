@@ -21,6 +21,19 @@ let secretWarningEmitted = false
 function getJwtSecretKey(): Uint8Array {
   const secret = process.env.JWT_SECRET
   if (!secret) {
+    // Production (Vercel) : échec EXPLICITE et documenté. Un secret manquant
+    // ne doit jamais être remplacé silencieusement par une clé connue — les
+    // sessions seraient signées avec une clé publique et donc falsifiables.
+    // Le message guide l'opérateur dans les logs runtime de Vercel.
+    if (process.env.NODE_ENV === "production" || process.env.VERCEL === "1") {
+      const explicitError =
+        "[OVYXORA AUTH] JWT_SECRET est manquant dans l'environnement — signature et vérification des sessions impossibles. " +
+        "Correz-le : Vercel → Settings → Environment Variables, ajoutez JWT_SECRET (Production, Preview, Development) " +
+        "avec une valeur aléatoire longue (ex. `openssl rand -base64 48`), puis redéployez l'application."
+      console.error(explicitError)
+      throw new Error(explicitError)
+    }
+    // Développement local : clé temporaire pour ne pas bloquer `npm run dev`.
     if (!secretWarningEmitted) {
       console.warn(
         "[OVYXORA] JWT_SECRET non défini dans l'environnement — une clé de développement temporaire est utilisée. Définissez JWT_SECRET en production."
