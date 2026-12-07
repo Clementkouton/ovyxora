@@ -31,6 +31,7 @@ import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
 import { Tabs } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
+import { SaspayCheckoutButton } from "@/components/payments/saspay-checkout-button"
 
 /**
  * OVYXORA — Interface client BooklyPro : prestations, agenda avec cycle de vie
@@ -346,19 +347,33 @@ export function BooklyView({
                       {canAct ? (
                         <div className="flex flex-wrap items-center gap-1.5">
                           {booking.status === "PENDING" ? (
-                            <Button
-                              size="xs"
-                              disabled={pendingAction}
-                              onClick={() =>
-                                runAction(updateBookingStatusAction, {
-                                  organizationId,
-                                  bookingId: booking.id,
-                                  status: "CONFIRMED",
-                                })
-                              }
-                            >
-                              Confirmer
-                            </Button>
+                            <>
+                              <Button
+                                size="xs"
+                                disabled={pendingAction}
+                                onClick={() =>
+                                  runAction(updateBookingStatusAction, {
+                                    organizationId,
+                                    bookingId: booking.id,
+                                    status: "CONFIRMED",
+                                  })
+                                }
+                              >
+                                Confirmer
+                              </Button>
+                              {/* Règlement en ligne SasPay (si la prestation est payante) */}
+                              {(services.find((service) => service.id === booking.serviceId)?.price ?? 0) > 0 ? (
+                                <SaspayCheckoutButton
+                                  compact
+                                  payload={{
+                                    purpose: "BOOKING_PAYMENT",
+                                    bookingId: booking.id,
+                                    clientEmail: booking.clientEmail ?? undefined,
+                                  }}
+                                  label="Payer via SasPay"
+                                />
+                              ) : null}
+                            </>
                           ) : null}
                           {booking.status === "CONFIRMED" ? (
                             <Button
