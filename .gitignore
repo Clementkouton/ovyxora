@@ -23,6 +23,11 @@
 # databases — garde-fou zéro SQLite (PostgreSQL Neon exclusivement)
 *.db
 *.db-journal
+*.db-journal-*
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
 
 # misc
 .DS_Store

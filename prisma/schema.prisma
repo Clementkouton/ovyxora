@@ -60,6 +60,8 @@ model User {
   recordedExpenses   Expense[]
   notifications      Notification[]
   auditLogs          AuditLog[]
+  chatConversations  ChatConversation[]   @relation("ChatConversationUser")
+  paymentTransactions PaymentTransaction[] @relation("PaymentTransactionUser")
 }
 
 // ---------------------------------------------------------------------------
@@ -102,6 +104,8 @@ model Organization {
   bookings      Booking[]
   notifications Notification[]
   auditLogs     AuditLog[]
+  chatConversations ChatConversation[] @relation("ChatConversationOrganization")
+  paymentTransactions PaymentTransaction[] @relation("PaymentTransactionOrganization")
 
   @@index([ownerId])
 }
@@ -252,6 +256,7 @@ model Invoice {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   customer     Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
   booking      Booking?
+  paymentTransactions PaymentTransaction[] @relation("PaymentTransactionInvoice")
 
   @@unique([organizationId, number])
   @@index([organizationId])
@@ -323,6 +328,7 @@ model Booking {
   client       User         @relation("BookingClient", fields: [clientId], references: [id], onDelete: Cascade)
   staff        User?        @relation("BookingStaff", fields: [staffId], references: [id], onDelete: SetNull)
   invoice      Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  paymentTransactions PaymentTransaction[] @relation("PaymentTransactionBooking")
 
   @@index([organizationId])
   @@index([serviceId])
@@ -373,6 +379,91 @@ model AuditLog {
   @@index([organizationId])
   @@index([userId])
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Chatbot & Copilote OVYXORA AI — persistance des conversations (Neon)
+// ---------------------------------------------------------------------------
+// Trois modes contextuels cloisonnés : PUBLIC (visiteur du site marketing),
+// CONNECT (candidat / client final), BUSINESS (copilote RBAC intra-org).
+// Les visiteurs anonymes ont un userId null ; la conversation expire avec
+// leur session locale. Les conversations BUSINESS sont toujours rattachées
+// à l'organisation pour garantir l'isolation multi-tenant.
+
+model ChatConversation {
+  id             String   @id @default(cuid())
+  // Optionnel : conversations des visiteurs PUBLIC non authentifiés
+  userId         String?
+  // Optionnel : renseigné dès le mode CONNECT/BUSINESS (isolation multi-tenant)
+  organizationId String?
+  // ChatContextMode : PUBLIC | CONNECT | BUSINESS
+  contextMode    String   @default("PUBLIC")
+  // Titre auto-généré à partir du premier échange
+  title          String   @default("Nouvelle discussion")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user         User?         @relation("ChatConversationUser", fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization? @relation("ChatConversationOrganization", fields: [organizationId], references: [id], onDelete: Cascade)
+  messages     ChatMessage[]
+
+  @@index([userId, updatedAt])
+  @@index([organizationId, updatedAt])
+  @@index([contextMode])
+}
+
+model ChatMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  // MessageRole : USER | ASSISTANT
+  role           String
+  content        String   @db.Text
+  // Json optionnel : boutons d'action, liens rapides, sources consultées
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Paiements SasPay — journal unifié des transactions
+// ---------------------------------------------------------------------------
+// Chaque intention de paiement (abonnement, activation de module, facture,
+// réservation) crée une transaction PENDING ; seul le webhook signé SasPay
+// peut la passer COMPLETED (idempotence garantie par la référence unique).
+
+model PaymentTransaction {
+  id             String   @id @default(cuid())
+  // Référence publique unique envoyée à SasPay (ex. OVX-PAY-XXXXXXXX)
+  reference      String   @unique
+  provider       String   @default("SASPAY")
+  // PaymentPurpose : SUBSCRIPTION | MODULE_ACTIVATION | INVOICE_PAYMENT | BOOKING_PAYMENT
+  purpose        String
+  amount         Float
+  currency       String
+  // PaymentStatus : PENDING | COMPLETED | FAILED
+  status         String   @default("PENDING")
+  // Acteur optionnel : utilisateur authentifié à l'origine de la transaction
+  userId         String?
+  organizationId String?
+  invoiceId      String?
+  bookingId      String?
+  // Json optionnel : plan visé, module visé, période, identifiants SasPay
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user         User?         @relation("PaymentTransactionUser", fields: [userId], references: [id], onDelete: SetNull)
+  organization Organization? @relation("PaymentTransactionOrganization", fields: [organizationId], references: [id], onDelete: SetNull)
+  invoice      Invoice?      @relation("PaymentTransactionInvoice", fields: [invoiceId], references: [id], onDelete: SetNull)
+  booking      Booking?      @relation("PaymentTransactionBooking", fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
+  @@index([status])
+  @@index([purpose])
+  @@index([userId])
 }
 
 // ---------------------------------------------------------------------------
