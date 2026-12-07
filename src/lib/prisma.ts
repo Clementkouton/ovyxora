@@ -3,9 +3,9 @@ import { PrismaClient } from '@prisma/client'
 /**
  * OVYXORA — Instance singleton PrismaClient partagée entre tous les modules.
  *
- * Optimisée pour l'exécution du sandbox (SQLite). Lors de la migration vers
- * PostgreSQL Neon Serverless (@neondatabase/serverless), cette même instance
- * sera reconstruite via le driver Neon sans modifier les appels métier.
+ * Connectée exclusivement à PostgreSQL (Neon) via process.env.DATABASE_URL
+ * (voir prisma/schema.prisma : provider = "postgresql"). Aucun adaptateur
+ * SQLite n'est chargé — aucun driver better-sqlite3 / libsql n'est importé.
  *
  * Bonnes pratiques appliquées :
  *  - une seule instance réutilisée en développement (hot reload) ;

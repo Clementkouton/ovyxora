@@ -193,7 +193,7 @@ export function hasPermission(role: MemberRole, required: Permission | Permissio
   return requiredList.some((permission) => granted.includes(permission))
 }
 
-/** Parse une chaîne JSON sérialisée en tableau de chaînes (contrainte SQLite). */
+/** Parse une chaîne JSON sérialisée en tableau de chaînes (champs JSON sérialisés). */
 export function parseJsonArray(value: string | null | undefined): string[] {
   try {
     const parsed = JSON.parse(value ?? "[]")

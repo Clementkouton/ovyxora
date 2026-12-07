@@ -20,6 +20,10 @@
 # production
 /build
 
+# databases — garde-fou zéro SQLite (PostgreSQL Neon exclusivement)
+*.db
+*.db-journal
+
 # misc
 .DS_Store
 *.pem

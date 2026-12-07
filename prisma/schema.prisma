@@ -1,17 +1,20 @@
 // ===========================================================================
 // OVYXORA — Schéma relationnel complet
 // ---------------------------------------------------------------------------
-// Contrainte d'environnement d'exécution : SQLite (client Prisma SQLite).
-// Adaptations appliquées sans perte fonctionnelle :
+// Contrainte d'environnement d'exécution : PostgreSQL (Neon), exclusivement.
+// La datasource pointe sur env("DATABASE_URL") — URL postgresql:// Neon avec
+// sslmode=require. Aucune variante SQLite n'est supportée.
+//
+// Conventions de stockage conservées sans perte fonctionnelle :
 //   1. Les énumérations strictes (GlobalRole, MemberRole, ModuleType, etc.)
-//      sont stockées en String et validées côté application via les
+//      restent stockées en String et validées côté application via les
 //      constantes TypeScript + Zod (voir src/lib/security/rbac.ts).
-//   2. SQLite ne supporte ni les listes scalaires ni le type Json :
-//      les champs multi-valeurs (skills, activeModules, items, etc.) sont
-//      stockés en String sérialisée JSON et manipulés via des helpers dédiés.
-// Migration ultérieure vers PostgreSQL/Neon : basculer provider = "postgresql",
-// transformer ces champs en enum/listes natives — les modèles et relations
-// restent identiques.
+//   2. Les champs multi-valeurs (skills, activeModules, items, etc.) restent
+//      en String sérialisée JSON manipulée via des helpers dédiés — ce choix
+//      garantit la compatibilité applicative immédiate ; une normalisation
+//      ultérieure vers les types natifs PostgreSQL (String[], @db.JsonB,
+//      enums Prisma) reste possible sans toucher aux modèles ni aux
+//      relations, tous les types utilisés étant natifs PostgreSQL.
 // ===========================================================================
 
 generator client {
@@ -19,7 +22,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
