@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/session"
 import { OnboardingWizard } from "@/app/onboarding/onboarding-wizard"
 
 /**
- * NEXORA — Tunnel d'onboarding en 3 étapes.
+ * OVYXORA — Tunnel d'onboarding en 3 étapes.
  * Réservé aux comptes Business vérifiés sans organisation existante
  * (le middleware garantit déjà la session BUSINESS_USER).
  */
@@ -30,10 +30,10 @@ export default async function OnboardingPage() {
       <header className="border-b bg-white px-6 py-4 dark:bg-[#1e293b]">
         <div className="mx-auto flex w-full max-w-3xl items-center gap-2">
           <span className="flex size-8 items-center justify-center rounded-lg bg-amber-500 text-sm font-extrabold text-[#0f172a]">
-            N
+            O
           </span>
           <span className="text-base font-extrabold tracking-widest">
-            NE<span className="text-amber-500">XORA</span>
+            OVY<span className="text-amber-500">XORA</span>
           </span>
           <span className="ml-auto text-xs text-muted-foreground">Bienvenue, {user.name}</span>
         </div>

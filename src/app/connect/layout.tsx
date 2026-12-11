@@ -10,7 +10,7 @@ import { logoutAction } from "@/lib/actions/auth"
 
 /**
  * ===========================================================================
- * NEXORA — Coquille de l'espace Connect (candidats & clients finaux)
+ * OVYXORA — Coquille de l'espace Connect (candidats & clients finaux)
  * ---------------------------------------------------------------------------
  * Topbar claire et légère : brand, badge de profil, menu utilisateur.
  * Le middleware garantit déjà une session CONNECT_USER sur /connect/*.
@@ -30,10 +30,10 @@ export default async function ConnectLayout({ children }: { children: ReactNode 
         <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <Link href="/connect" className="flex items-center gap-2">
             <span className="flex size-8 items-center justify-center rounded-lg bg-amber-500 text-sm font-extrabold text-[#0f172a]">
-              N
+              O
             </span>
             <span className="text-sm font-extrabold tracking-widest">
-              NE<span className="text-amber-500">XORA</span>
+              OVY<span className="text-amber-500">XORA</span>
             </span>
           </Link>
           <Badge variant="amber" className="hidden sm:inline-flex">
@@ -73,7 +73,7 @@ export default async function ConnectLayout({ children }: { children: ReactNode 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">{children}</main>
 
       <footer className="border-t py-5 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} NEXORA Connect — Trouvez l&apos;emploi et les services qui vous correspondent.
+        © {new Date().getFullYear()} OVYXORA Connect — Trouvez l&apos;emploi et les services qui vous correspondent.
       </footer>
     </div>
   )

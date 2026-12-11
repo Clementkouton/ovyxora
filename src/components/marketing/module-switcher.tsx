@@ -3,10 +3,10 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { IconGridDots } from "@tabler/icons-react"
-import { NEXORA_MODULES } from "@/lib/modules"
+import { OVYXORA_MODULES } from "@/lib/modules"
 
 /**
- * NEXORA — Sélecteur latéral de modules.
+ * OVYXORA — Sélecteur latéral de modules.
  * Bandeau collant affiché sous la navigation principale sur les 4 pages
  * modules dédiées : permet de basculer instantanément d'un module à l'autre.
  */
@@ -30,7 +30,7 @@ export function ModuleSwitcher() {
           <IconGridDots className="h-4 w-4 text-[#F59E0B]" stroke={2} />
           <span className="whitespace-nowrap">Tous</span>
         </Link>
-        {NEXORA_MODULES.map((module) => {
+        {OVYXORA_MODULES.map((module) => {
           const Icon = module.icon
           const active = pathname === module.href
           return (

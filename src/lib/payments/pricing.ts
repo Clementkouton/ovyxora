@@ -2,7 +2,7 @@ import "server-only"
 
 /**
  * ===========================================================================
- * NEXORA — Grille tarifaire officielle côté serveur
+ * OVYXORA — Grille tarifaire officielle côté serveur
  * ---------------------------------------------------------------------------
  * SOURCE DE VÉRITÉ DES MONTANTS SASPAY. Le client ne transmet JAMAIS un
  * montant : il transmet un identifiant (plan, module, facture, réservation)
@@ -15,12 +15,12 @@ import "server-only"
  * ===========================================================================
  */
 
-export type NexoraCurrency = "FCFA" | "EUR" | "USD"
+export type OvyxoraCurrency = "FCFA" | "EUR" | "USD"
 
-export const NEXORA_CURRENCIES: NexoraCurrency[] = ["FCFA", "EUR", "USD"]
+export const OVYXORA_CURRENCIES: OvyxoraCurrency[] = ["FCFA", "EUR", "USD"]
 
-export function isNexoraCurrency(value: unknown): value is NexoraCurrency {
-  return typeof value === "string" && NEXORA_CURRENCIES.includes(value as NexoraCurrency)
+export function isOvyxoraCurrency(value: unknown): value is OvyxoraCurrency {
+  return typeof value === "string" && OVYXORA_CURRENCIES.includes(value as OvyxoraCurrency)
 }
 
 export type BillingPeriod = "MONTHLY" | "ANNUAL"
@@ -31,19 +31,19 @@ export type BillingPeriod = "MONTHLY" | "ANNUAL"
 
 export interface PlanPrice {
   amount: number
-  currency: NexoraCurrency
+  currency: OvyxoraCurrency
   period: BillingPeriod
   label: string
 }
 
 /** Mensuel puis équivalent mensuel facturé annuellement (-20 %), par devise. */
-const BUSINESS_PRO_MONTHLY: Record<NexoraCurrency, number> = {
+const BUSINESS_PRO_MONTHLY: Record<OvyxoraCurrency, number> = {
   FCFA: 25_000,
   EUR: 39,
   USD: 42,
 }
 
-const BUSINESS_PRO_ANNUAL: Record<NexoraCurrency, number> = {
+const BUSINESS_PRO_ANNUAL: Record<OvyxoraCurrency, number> = {
   FCFA: 20_000,
   EUR: 31,
   USD: 34,
@@ -57,7 +57,7 @@ const BUSINESS_PRO_ANNUAL: Record<NexoraCurrency, number> = {
 export function resolvePlanPrice(
   plan: "PRO" | "ENTERPRISE",
   period: BillingPeriod,
-  currency: NexoraCurrency
+  currency: OvyxoraCurrency
 ): PlanPrice | null {
   if (plan === "ENTERPRISE") {
     return null
@@ -75,9 +75,9 @@ export function resolvePlanPrice(
 // Activation d'un module à l'unité (Modules & Productivité)
 // ---------------------------------------------------------------------------
 
-export type ActivableModule = "TALENT_AI" | "CASHFLOW_AI" | "BOOKLY_PRO" | "NEXORA_AI"
+export type ActivableModule = "TALENT_AI" | "CASHFLOW_AI" | "BOOKLY_PRO" | "OVYXORA_AI"
 
-const ACTIVABLE_MODULES: ActivableModule[] = ["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "NEXORA_AI"]
+const ACTIVABLE_MODULES: ActivableModule[] = ["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "OVYXORA_AI"]
 
 export function isActivableModule(value: unknown): value is ActivableModule {
   return typeof value === "string" && ACTIVABLE_MODULES.includes(value as ActivableModule)
@@ -87,18 +87,18 @@ const MODULE_LABELS: Record<ActivableModule, string> = {
   TALENT_AI: "Talent AI",
   CASHFLOW_AI: "CashFlow AI",
   BOOKLY_PRO: "BooklyPro",
-  NEXORA_AI: "NEXORA AI",
+  OVYXORA_AI: "OVYXORA AI",
 }
 
 /** Tarif add-on mensuel d'un module à l'unité (formule Starter). */
-const MODULE_ADDON_MONTHLY: Record<NexoraCurrency, number> = {
+const MODULE_ADDON_MONTHLY: Record<OvyxoraCurrency, number> = {
   FCFA: 12_000,
   EUR: 19,
   USD: 21,
 }
 
 /** Tarif add-on annuel d'un module à l'unité (-20 %). */
-const MODULE_ADDON_ANNUAL: Record<NexoraCurrency, number> = {
+const MODULE_ADDON_ANNUAL: Record<OvyxoraCurrency, number> = {
   FCFA: 9_600,
   EUR: 15,
   USD: 17,
@@ -107,7 +107,7 @@ const MODULE_ADDON_ANNUAL: Record<NexoraCurrency, number> = {
 export function resolveModulePrice(
   module: ActivableModule,
   period: BillingPeriod,
-  currency: NexoraCurrency
+  currency: OvyxoraCurrency
 ): PlanPrice | null {
   const amount = period === "ANNUAL" ? MODULE_ADDON_ANNUAL[currency] : MODULE_ADDON_MONTHLY[currency]
   return {
