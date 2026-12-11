@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 
 /**
  * ===========================================================================
- * NEXORA — Emails transactionnels (Nodemailer via Gmail SMTP)
+ * OVYXORA — Emails transactionnels (Nodemailer via Gmail SMTP)
  * ---------------------------------------------------------------------------
  * - 6 templates HTML responsives aux couleurs de la charte (#172554 / #F59E0B).
  * - Journalisation systématique de chaque envoi dans le modèle MailLog.
@@ -28,7 +28,7 @@ const BRAND = {
   danger: '#DC2626',
 } as const
 
-const FROM_NAME = 'NEXORA'
+const FROM_NAME = 'OVYXORA'
 const SUPPORT_EMAIL = 'support@ovyxora.com'
 
 type MailDeliveryStatus = 'SENT' | 'SIMULATED' | 'FAILED'
@@ -63,7 +63,7 @@ export function formatAmount(amount: number, currency: string): string {
   }
 }
 
-const MAIL_TIMEZONE = process.env.NEXORA_TIMEZONE || 'Africa/Lagos'
+const MAIL_TIMEZONE = process.env.OVYXORA_TIMEZONE || 'Africa/Lagos'
 
 /** Formate une date/heure complète en français. */
 export function formatMailDateTime(date: Date): string {
@@ -167,11 +167,11 @@ async function deliverMail(input: {
     } catch (smtpError) {
       status = 'FAILED'
       error = smtpError instanceof Error ? smtpError.message : 'Erreur SMTP inconnue'
-      console.error(`[NEXORA MAIL] Échec d'envoi SMTP vers ${input.to} : ${error}`)
+      console.error(`[OVYXORA MAIL] Échec d'envoi SMTP vers ${input.to} : ${error}`)
     }
   } else {
     console.info(
-      `[NEXORA MAIL] Mode simulation (Gmail non configuré) — ${input.template} -> ${input.to} : ${input.subject}`
+      `[OVYXORA MAIL] Mode simulation (Gmail non configuré) — ${input.template} -> ${input.to} : ${input.subject}`
     )
   }
 
@@ -186,7 +186,7 @@ async function deliverMail(input: {
       },
     })
   } catch (logError) {
-    console.error('[NEXORA MAIL] Impossible de journaliser l\'email :', logError)
+    console.error('[OVYXORA MAIL] Impossible de journaliser l\'email :', logError)
   }
 
   return {
@@ -249,7 +249,7 @@ function emailLayout(options: EmailLayoutOptions): string {
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td>
-                    <span style="font-size:20px;font-weight:800;color:#FFFFFF;letter-spacing:2px;">NE<span style="color:${BRAND.amber};">XORA</span></span>
+                    <span style="font-size:20px;font-weight:800;color:#FFFFFF;letter-spacing:2px;">OVY<span style="color:${BRAND.amber};">XORA</span></span>
                     <div style="width:44px;height:4px;background-color:${BRAND.amber};border-radius:2px;margin-top:8px;"></div>
                   </td>
                 </tr>
@@ -275,8 +275,8 @@ function emailLayout(options: EmailLayoutOptions): string {
             <td style="background-color:${BRAND.navyDark};padding:24px 32px;">
               <p style="margin:0;font-size:12px;line-height:1.6;color:#94A3B8;text-align:center;">
                 ${options.footerNote ? escapeHtml(options.footerNote) + '<br />' : ''}
-                NEXORA — La suite SaaS tout-en-un : <span style="color:${BRAND.amber};font-weight:600;">Business</span> &amp; <span style="color:${BRAND.amber};font-weight:600;">Connect</span>.<br />
-                Talent AI · CashFlow AI · BooklyPro · NEXORA AI
+                OVYXORA — La suite SaaS tout-en-un : <span style="color:${BRAND.amber};font-weight:600;">Business</span> &amp; <span style="color:${BRAND.amber};font-weight:600;">Connect</span>.<br />
+                Talent AI · CashFlow AI · BooklyPro · OVYXORA AI
               </p>
               <p style="margin:12px 0 0 0;font-size:11px;color:#64748B;text-align:center;">
                 Une question ? Contactez-nous : ${SUPPORT_EMAIL}
@@ -306,10 +306,10 @@ function highlightBox(innerHtml: string, borderColor: string = BRAND.border, bac
 export async function sendOtpEmail(to: string, name: string, code: string): Promise<MailDeliveryResult> {
   const html = emailLayout({
     title: 'Vérification de votre adresse e-mail',
-    preheader: `Votre code de vérification NEXORA : ${code}`,
+    preheader: `Votre code de vérification OVYXORA : ${code}`,
     bodyHtml: `
       <p style="margin:0 0 12px 0;font-size:15px;color:${BRAND.text};">Bonjour <strong>${escapeHtml(name)}</strong>,</p>
-      <p style="margin:0;">Merci d'avoir rejoint NEXORA. Pour activer votre compte, saisissez le code de vérification ci-dessous dans l'interface de validation.</p>
+      <p style="margin:0;">Merci d'avoir rejoint OVYXORA. Pour activer votre compte, saisissez le code de vérification ci-dessous dans l'interface de validation.</p>
       ${highlightBox(`
         <p style="margin:0 0 8px 0;font-size:12px;color:${BRAND.textMuted};text-transform:uppercase;letter-spacing:1px;">Code de vérification</p>
         <p style="margin:0;font-size:34px;font-weight:800;color:${BRAND.navy};letter-spacing:10px;text-align:center;">${escapeHtml(code)}</p>
@@ -320,7 +320,7 @@ export async function sendOtpEmail(to: string, name: string, code: string): Prom
     footerNote: 'Cet e-mail a été envoyé automatiquement, merci de ne pas y répondre.',
   })
 
-  return deliverMail({ to, subject: `NEXORA — Votre code de vérification : ${code}`, html, template: 'OTP_VERIFICATION' })
+  return deliverMail({ to, subject: `OVYXORA — Votre code de vérification : ${code}`, html, template: 'OTP_VERIFICATION' })
 }
 
 // ---------------------------------------------------------------------------
@@ -336,22 +336,22 @@ export async function sendInvitationEmail(
   const roleLabel = MEMBER_ROLE_LABELS[role] ?? role
   const html = emailLayout({
     title: `Vous êtes invité(e) à rejoindre ${orgName}`,
-    preheader: `${orgName} vous invite à rejoindre son espace NEXORA BUSINESS.`,
+    preheader: `${orgName} vous invite à rejoindre son espace OVYXORA BUSINESS.`,
     bodyHtml: `
       <p style="margin:0 0 12px 0;font-size:15px;color:${BRAND.text};">Bonjour,</p>
-      <p style="margin:0;">L'organisation <strong style="color:${BRAND.navy};">${escapeHtml(orgName)}</strong> vous invite à rejoindre son espace NEXORA BUSINESS.</p>
+      <p style="margin:0;">L'organisation <strong style="color:${BRAND.navy};">${escapeHtml(orgName)}</strong> vous invite à rejoindre son espace OVYXORA BUSINESS.</p>
       ${highlightBox(`
         <p style="margin:0 0 6px 0;font-size:12px;color:${BRAND.textMuted};text-transform:uppercase;letter-spacing:1px;">Rôle attribué</p>
         <p style="margin:0;font-size:18px;font-weight:700;color:${BRAND.navy};">${escapeHtml(roleLabel)}</p>
         <p style="margin:10px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Vous bénéficierez des accès et autorisations correspondants à ce rôle dans les modules activés par l'organisation.</p>
       `)}
-      <p style="margin:16px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Cette invitation est personnelle et expire après 7 jours. Si vous ne possédez pas encore de compte NEXORA, il sera créé automatiquement lors de votre acceptation.</p>
+      <p style="margin:16px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Cette invitation est personnelle et expire après 7 jours. Si vous ne possédez pas encore de compte OVYXORA, il sera créé automatiquement lors de votre acceptation.</p>
     `,
     cta: { label: 'Accepter l\'invitation', url: inviteLink },
-    footerNote: 'Vous recevez cet e-mail parce que vous avez été invité(e) sur NEXORA.',
+    footerNote: 'Vous recevez cet e-mail parce que vous avez été invité(e) sur OVYXORA.',
   })
 
-  return deliverMail({ to, subject: `NEXORA — Invitation à rejoindre ${orgName}`, html, template: 'TEAM_INVITATION' })
+  return deliverMail({ to, subject: `OVYXORA — Invitation à rejoindre ${orgName}`, html, template: 'TEAM_INVITATION' })
 }
 
 // ---------------------------------------------------------------------------
@@ -390,17 +390,17 @@ export async function sendApplicationStatusEmail(
       `, statusColor)}
       ${
         isRejection
-          ? `<p style="margin:16px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Nous vous remercions pour votre intérêt et vous encourageons à poursuivre votre recherche parmi les nombreuses offres publiées sur NEXORA Connect.</p>`
-          : `<p style="margin:16px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Suivez l'évolution de votre candidature en temps réel depuis votre espace candidat NEXORA Connect.</p>`
+          ? `<p style="margin:16px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Nous vous remercions pour votre intérêt et vous encourageons à poursuivre votre recherche parmi les nombreuses offres publiées sur OVYXORA Connect.</p>`
+          : `<p style="margin:16px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Suivez l'évolution de votre candidature en temps réel depuis votre espace candidat OVYXORA Connect.</p>`
       }
       ${interviewBlock}
     `,
-    footerNote: 'NEXORA Connect — Trouvez l\'emploi et les services qui vous correspondent.',
+    footerNote: 'OVYXORA Connect — Trouvez l\'emploi et les services qui vous correspondent.',
   })
 
   return deliverMail({
     to,
-    subject: `NEXORA — Candidature ${jobTitle} : ${statusLabel}`,
+    subject: `OVYXORA — Candidature ${jobTitle} : ${statusLabel}`,
     html,
     template: 'APPLICATION_STATUS',
   })
@@ -424,7 +424,7 @@ export async function sendInvoiceEmail(
     preheader: `${orgName} vous transmet le document ${invoiceNumber} d'un montant de ${formatAmount(total, currency)}.`,
     bodyHtml: `
       <p style="margin:0 0 12px 0;font-size:15px;color:${BRAND.text};">Bonjour <strong>${escapeHtml(clientName)}</strong>,</p>
-      <p style="margin:0;">Veuillez trouver ci-dessous le document émis par <strong style="color:${BRAND.navy};">${escapeHtml(orgName)}</strong> via NEXORA BUSINESS.</p>
+      <p style="margin:0;">Veuillez trouver ci-dessous le document émis par <strong style="color:${BRAND.navy};">${escapeHtml(orgName)}</strong> via OVYXORA BUSINESS.</p>
       ${highlightBox(`
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
           <tr>
@@ -442,10 +442,10 @@ export async function sendInvoiceEmail(
       <p style="margin:16px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Le document est également disponible en PDF aux couleurs officielles du document via le bouton ci-dessous.</p>
     `,
     cta: { label: 'Télécharger le PDF', url: pdfUrl },
-    footerNote: 'NEXORA CashFlow AI — Devis, factures et trésorerie simplifiés.',
+    footerNote: 'OVYXORA CashFlow AI — Devis, factures et trésorerie simplifiés.',
   })
 
-  return deliverMail({ to, subject: `NEXORA — ${invoiceNumber} de ${orgName}`, html, template: 'INVOICE_DELIVERY' })
+  return deliverMail({ to, subject: `OVYXORA — ${invoiceNumber} de ${orgName}`, html, template: 'INVOICE_DELIVERY' })
 }
 
 // ---------------------------------------------------------------------------
@@ -478,12 +478,12 @@ export async function sendBookingConfirmationEmail(
       `)}
       <p style="margin:16px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Vous recevrez un rappel 24 heures puis 1 heure avant le rendez-vous. Vous pouvez reprogrammer ou annuler gratuitement jusqu'à 24 heures avant le début de la prestation.</p>
     `,
-    footerNote: 'NEXORA BooklyPro — Vos rendez-vous, parfaitement orchestrés.',
+    footerNote: 'OVYXORA BooklyPro — Vos rendez-vous, parfaitement orchestrés.',
   })
 
   return deliverMail({
     to,
-    subject: `NEXORA — Confirmation : ${serviceTitle} chez ${orgName}`,
+    subject: `OVYXORA — Confirmation : ${serviceTitle} chez ${orgName}`,
     html,
     template: 'BOOKING_CONFIRMATION',
   })
@@ -513,12 +513,12 @@ export async function sendBookingReminderEmail(
       `, BRAND.amber, BRAND.amberLight)}
       <p style="margin:16px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Pensez à vous présenter quelques minutes en avance. En cas d'empêchement, contactez l'organisation le plus tôt possible.</p>
     `,
-    footerNote: 'NEXORA BooklyPro — Nous prenons soin de votre temps.',
+    footerNote: 'OVYXORA BooklyPro — Nous prenons soin de votre temps.',
   })
 
   return deliverMail({
     to,
-    subject: `NEXORA — Rappel : ${serviceTitle} chez ${orgName}`,
+    subject: `OVYXORA — Rappel : ${serviceTitle} chez ${orgName}`,
     html,
     template: 'BOOKING_REMINDER',
   })
@@ -535,10 +535,10 @@ export async function sendPasswordResetEmail(
 ): Promise<MailDeliveryResult> {
   const html = emailLayout({
     title: 'Réinitialisation de votre mot de passe',
-    preheader: `NEXORA — réinitialisez votre mot de passe (lien valable 1 heure).`,
+    preheader: `OVYXORA — réinitialisez votre mot de passe (lien valable 1 heure).`,
     bodyHtml: `
       <p style="margin:0 0 12px 0;font-size:15px;color:${BRAND.text};">Bonjour <strong>${escapeHtml(name)}</strong>,</p>
-      <p style="margin:0;">Vous avez demandé la réinitialisation du mot de passe de votre compte NEXORA. Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.</p>
+      <p style="margin:0;">Vous avez demandé la réinitialisation du mot de passe de votre compte OVYXORA. Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.</p>
       ${highlightBox(`
         <p style="margin:0 0 6px 0;font-size:12px;color:${BRAND.textMuted};text-transform:uppercase;letter-spacing:1px;">Sécurité</p>
         <p style="margin:0;font-size:14px;color:${BRAND.text};">Ce lien est <strong>personnel</strong> et <strong>valable 1 heure</strong>.<br />Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé.</p>
@@ -551,7 +551,7 @@ export async function sendPasswordResetEmail(
 
   return deliverMail({
     to,
-    subject: 'NEXORA — Réinitialisation de votre mot de passe',
+    subject: 'OVYXORA — Réinitialisation de votre mot de passe',
     html,
     template: 'PASSWORD_RESET',
   })
@@ -583,7 +583,7 @@ export async function deliverReminderEmail(
     title: `Relance — ${invoiceNumber}`,
     preheader: `${orgName} vous rappelle la facture ${invoiceNumber}.`,
     bodyHtml: paragraphsToHtml(body) || `<p style="margin:0;font-size:15px;color:${BRAND.text};">Bonjour ${escapeHtml(clientName)}, nous vous rappelons la facture ${escapeHtml(invoiceNumber)}.</p>`,
-    footerNote: 'NEXORA CashFlow AI — relance générée et validée par votre équipe finance.',
+    footerNote: 'OVYXORA CashFlow AI — relance générée et validée par votre équipe finance.',
   })
 
   return deliverMail({
@@ -627,7 +627,7 @@ export async function sendPaymentReceiptEmail(input: PaymentReceiptInput): Promi
     preheader: `Votre paiement ${input.amountLabel} (réf. ${input.reference}) a été confirmé.`,
     bodyHtml: `
       <p style="margin:0 0 12px 0;font-size:15px;color:${BRAND.text};">Bonjour <strong>${escapeHtml(input.recipientName)}</strong>,</p>
-      <p style="margin:0;">Nous confirmons la réception de votre paiement réglé via <strong style="color:${BRAND.navy};">SasPay</strong>. Votre service NEXORA est déjà actif.</p>
+      <p style="margin:0;">Nous confirmons la réception de votre paiement réglé via <strong style="color:${BRAND.navy};">SasPay</strong>. Votre service OVYXORA est déjà actif.</p>
       ${highlightBox(`
         <p style="margin:0 0 8px 0;font-size:12px;color:${BRAND.textMuted};text-transform:uppercase;letter-spacing:1px;">Récapitulatif du paiement</p>
         <p style="margin:0;font-size:26px;font-weight:800;color:${BRAND.navy};">${escapeHtml(input.amountLabel)}</p>
@@ -647,9 +647,9 @@ export async function sendPaymentReceiptEmail(input: PaymentReceiptInput): Promi
           ${detailRows}
         </table>
       `, BRAND.amber, BRAND.amberLight)}
-      <p style="margin:12px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Ce reçu fait foi de votre règlement. Il est également enregistré dans votre espace NEXORA et dans le journal d'audit de votre organisation.</p>
+      <p style="margin:12px 0 0 0;font-size:13px;color:${BRAND.textMuted};">Ce reçu fait foi de votre règlement. Il est également enregistré dans votre espace OVYXORA et dans le journal d'audit de votre organisation.</p>
     `,
-    footerNote: 'NEXORA — paiements sécurisés SasPay (Mobile Money & cartes bancaires).',
+    footerNote: 'OVYXORA — paiements sécurisés SasPay (Mobile Money & cartes bancaires).',
   })
 
   let cta: { label: string; url: string } | undefined
@@ -659,7 +659,7 @@ export async function sendPaymentReceiptEmail(input: PaymentReceiptInput): Promi
 
   return deliverMail({
     to: input.to,
-    subject: `NEXORA — Reçu de paiement ${input.amountLabel} (réf. ${input.reference})`,
+    subject: `OVYXORA — Reçu de paiement ${input.amountLabel} (réf. ${input.reference})`,
     html,
     template: 'PAYMENT_RECEIPT',
   })

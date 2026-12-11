@@ -2,7 +2,7 @@ import { z } from "zod"
 
 /**
  * ===========================================================================
- * NEXORA — Schémas de validation Zod (100 % des entrées serveur)
+ * OVYXORA — Schémas de validation Zod (100 % des entrées serveur)
  * ===========================================================================
  */
 
@@ -148,7 +148,7 @@ export const organizationVisibilitySchema = z.object({
 
 export const modulesUpdateSchema = z.object({
   organizationId: z.string().min(1),
-  module: z.enum(["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "NEXORA_AI"]),
+  module: z.enum(["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "OVYXORA_AI"]),
   enabled: z.boolean(),
 })
 
@@ -338,7 +338,7 @@ export const paymentInitializeSchema = z
     plan: z.enum(["PRO", "ENTERPRISE"]).optional(),
     billingPeriod: z.enum(["MONTHLY", "ANNUAL"]).default("MONTHLY"),
     /** Requis pour MODULE_ACTIVATION. */
-    module: z.enum(["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "NEXORA_AI"]).optional(),
+    module: z.enum(["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "OVYXORA_AI"]).optional(),
     /** Requis pour INVOICE_PAYMENT (payable aussi depuis le lien public tokenisé). */
     invoiceId: z.string().min(1).optional(),
     invoiceToken: z.string().min(8).optional(),
@@ -358,7 +358,7 @@ export const paymentInitializeSchema = z
       if (data.plan === "ENTERPRISE") {
         ctx.addIssue({
           code: "custom",
-          message: "La formule Entreprise est sur-mesure : contactez l'équipe NEXORA.",
+          message: "La formule Entreprise est sur-mesure : contactez l'équipe OVYXORA.",
           path: ["plan"],
         })
       }
@@ -380,7 +380,7 @@ export const paymentInitializeSchema = z
   })
 
 // ---------------------------------------------------------------------------
-// Copilote NEXORA AI & profil
+// Copilote OVYXORA AI & profil
 // ---------------------------------------------------------------------------
 
 export const aiChatSchema = z.object({
