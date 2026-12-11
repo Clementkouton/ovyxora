@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 import { LegalLayout, type SectionLegale } from "../legal-layout"
 
 /**
- * NEXORA — Politique de confidentialité.
+ * OVYXORA — Politique de confidentialité.
  */
 export const metadata: Metadata = {
   title: "Politique de confidentialité",
   description:
-    "Politique de confidentialité NEXORA : données collectées, finalités, bases légales, conservation, sous-traitants (Vercel, Neon, Gmail) et vos droits.",
+    "Politique de confidentialité OVYXORA : données collectées, finalités, bases légales, conservation, sous-traitants (Vercel, Neon, Gmail) et vos droits.",
 }
 
 const SECTIONS: SectionLegale[] = [
@@ -17,12 +17,12 @@ const SECTIONS: SectionLegale[] = [
     contenu: (
       <>
         <p>
-          Les traitements de données personnelles de la plateforme NEXORA sont
+          Les traitements de données personnelles de la plateforme OVYXORA sont
           mis en œuvre par <strong>KOUTON Clément</strong>, exploitant la marque{" "}
           <strong>OVYXORA</strong>, joignable à <strong>contact@ovyxora.com</strong>.
         </p>
         <p>
-          Chaque organisation utilisant NEXORA demeure responsable des données
+          Chaque organisation utilisant OVYXORA demeure responsable des données
           de ses propres clients, candidats et collaborateurs qu&apos;elle saisit
           dans la plateforme.
         </p>

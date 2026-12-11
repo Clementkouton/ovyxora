@@ -1,6 +1,6 @@
 /**
  * ===========================================================================
- * NEXORA — Cœur RBAC pur (sans dépendance serveur)
+ * OVYXORA — Cœur RBAC pur (sans dépendance serveur)
  * ---------------------------------------------------------------------------
  * Types, libellés et matrice ROLE_PERMISSIONS utilisables aussi bien côté
  * serveur que dans les composants clients (aucun import Prisma/Node).
@@ -54,9 +54,9 @@ export const MEMBER_ROLE_BADGE_VARIANTS: Record<MemberRole, "navy" | "amber" | "
   STAFF: "outline",
 }
 
-export type ModuleType = "TALENT_AI" | "CASHFLOW_AI" | "BOOKLY_PRO" | "NEXORA_AI"
+export type ModuleType = "TALENT_AI" | "CASHFLOW_AI" | "BOOKLY_PRO" | "OVYXORA_AI"
 
-export const MODULE_TYPES: ModuleType[] = ["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "NEXORA_AI"]
+export const MODULE_TYPES: ModuleType[] = ["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "OVYXORA_AI"]
 
 export const MODULE_METADATA: Record<
   ModuleType,
@@ -98,8 +98,8 @@ export const MODULE_METADATA: Record<
     ],
     icon: "calendar",
   },
-  NEXORA_AI: {
-    label: "NEXORA AI",
+  OVYXORA_AI: {
+    label: "OVYXORA AI",
     tagline: "Copilote transverse de votre organisation",
     description:
       "Un assistant conversationnel sécurisé qui exploite uniquement les données autorisées par votre rôle pour répondre à vos questions métier.",

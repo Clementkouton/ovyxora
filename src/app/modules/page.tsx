@@ -3,10 +3,10 @@ import type { Metadata } from "next"
 import { IconArrowRight, IconCheck, IconRocket } from "@tabler/icons-react"
 import { Footer } from "@/components/marketing/footer"
 import { Navbar } from "@/components/marketing/navbar"
-import { NEXORA_MODULES } from "@/lib/modules"
+import { OVYXORA_MODULES } from "@/lib/modules"
 
 /**
- * NEXORA — Index des modules.
+ * OVYXORA — Index des modules.
  * Vue d'ensemble des 4 modules de la suite : carte détaillée par module
  * (accroche, description, rôles métiers, points forts) avec liens vers les
  * pages dédiées.
@@ -14,7 +14,7 @@ import { NEXORA_MODULES } from "@/lib/modules"
 export const metadata: Metadata = {
   title: "Les modules",
   description:
-    "Découvrez les 4 modules d'NEXORA : Talent AI (recrutement), CashFlow AI (facturation), BooklyPro (réservations) et NEXORA AI (copilote intelligent).",
+    "Découvrez les 4 modules d'OVYXORA : Talent AI (recrutement), CashFlow AI (facturation), BooklyPro (réservations) et OVYXORA AI (copilote intelligent).",
 }
 
 const POINTS_FORTS: Record<string, string[]> = {
@@ -33,7 +33,7 @@ const POINTS_FORTS: Record<string, string[]> = {
     "Rappels automatiques 24 h & 1 h",
     "Facturation pontée automatiquement",
   ],
-  "nexora-ai": [
+  "ovyxora-ai": [
     "Copilote contextuel à vos données",
     "Réponses filtrées par permissions",
     "Comparaison de candidats en langage naturel",
@@ -57,17 +57,17 @@ export default function ModulesPage() {
             <span className="text-[#F59E0B]">une seule plateforme</span>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            Chaque module d&apos;NEXORA couvre un métier précis — recrutement,
+            Chaque module d&apos;OVYXORA couvre un métier précis — recrutement,
             finance, planification, pilotage par l&apos;IA — et tous partagent
             le même socle de données, la même sécurité et le même espace client
-            NEXORA Connect.
+            OVYXORA Connect.
           </p>
         </section>
 
         {/* Cartes modules */}
         <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
           <div className="grid gap-6 lg:grid-cols-2">
-            {NEXORA_MODULES.map((module, index) => {
+            {OVYXORA_MODULES.map((module, index) => {
               const Icon = module.icon
               const points = POINTS_FORTS[module.slug] ?? []
               return (

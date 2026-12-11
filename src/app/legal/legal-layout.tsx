@@ -4,7 +4,7 @@ import { Footer } from "@/components/marketing/footer"
 import { Navbar } from "@/components/marketing/navbar"
 
 /**
- * NEXORA — Mise en page partagée des pages légales.
+ * OVYXORA — Mise en page partagée des pages légales.
  * Sommaire cliquable (ancres) fixé en colonne gauche + sections numérotées
  * à droite. Utilisé par les 4 pages : mentions légales, CGU,
  * confidentialité et cookies.
