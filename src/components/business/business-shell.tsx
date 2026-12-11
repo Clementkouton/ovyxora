@@ -26,7 +26,7 @@ import { setActiveOrganizationAction } from "@/lib/actions/workspace"
 
 /**
  * ===========================================================================
- * OVYXORA — Shell Business : sidebar dynamique (modules actifs + rôle),
+ * NEXORA — Shell Business : sidebar dynamique (modules actifs + rôle),
  * sélecteur d'organisation, menu utilisateur. Responsive (Sheet mobile).
  * ===========================================================================
  */
@@ -65,7 +65,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/business/talent", label: "Talent AI", icon: UsersRound, module: "TALENT_AI" },
   { href: "/business/cashflow", label: "CashFlow AI", icon: Receipt, module: "CASHFLOW_AI" },
   { href: "/business/bookly", label: "BooklyPro", icon: CalendarCheck, module: "BOOKLY_PRO" },
-  { href: "/business/copilote", label: "Copilote", icon: MessageCircle, module: "OVYXORA_AI" },
+  { href: "/business/copilote", label: "Copilote", icon: MessageCircle, module: "NEXORA_AI" },
   { href: "/business/equipe", label: "Équipe", icon: Users },
   { href: "/business/settings", label: "Paramètres", icon: Settings },
 ]
@@ -121,10 +121,10 @@ export function BusinessShell({
   const brandBlock = (
     <div className="flex items-center gap-2 px-5 pb-2 pt-5">
       <span className="flex size-8 items-center justify-center rounded-lg bg-amber-500 text-sm font-extrabold text-[#0f172a]">
-        O
+        N
       </span>
       <span className="text-sm font-extrabold tracking-widest text-white">
-        OVY<span className="text-amber-400">XORA</span>
+        NE<span className="text-amber-400">XORA</span>
       </span>
       <Badge variant="amber" className="ml-auto text-[10px] uppercase">
         {activeOrganization.plan}
@@ -216,7 +216,7 @@ export function BusinessShell({
         {orgSwitcher}
         {navContent}
         <p className="px-5 pb-4 pt-2 text-[10px] text-slate-500">
-          © {new Date().getFullYear()} OVYXORA
+          © {new Date().getFullYear()} NEXORA
         </p>
       </aside>
 

@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 
 /**
  * ===========================================================================
- * OVYXORA — Coquille « Nexus » des pages d'authentification
+ * NEXORA — Coquille « Nexus » des pages d'authentification
  * ---------------------------------------------------------------------------
  * Fond bleu nuit profond, orbes flottants ambrés, panneau de verre centré.
  * Chaque page (register, login, verify-email…) se rend à l'intérieur.
@@ -35,7 +35,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       {/* En-tête */}
       <header className="relative z-10 flex items-center justify-between px-6 py-5 sm:px-10">
         <Link href="/" className="group flex items-center gap-2.5">
-          {/* Logo officiel OVYXORA — icône sur pastille blanche (fond sombre),
+          {/* Logo officiel NEXORA — icône sur pastille blanche (fond sombre),
               les arcs bleu nuit du logo restent lisibles. */}
           <span className="flex size-9 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-lg shadow-white/10 transition-transform group-hover:scale-105">
             <Image
@@ -48,7 +48,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             />
           </span>
           <span className="text-lg font-extrabold tracking-widest">
-            OVY<span className="text-amber-400">XORA</span>
+            NE<span className="text-amber-400">XORA</span>
           </span>
         </Link>
         <span className="hidden rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300 backdrop-blur sm:block">
@@ -65,7 +65,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
       {/* Pied de page */}
       <footer className="relative z-10 pb-6 text-center text-xs text-slate-400">
-        © {new Date().getFullYear()} OVYXORA — Talent AI · CashFlow AI · BooklyPro · OVYXORA AI
+        © {new Date().getFullYear()} NEXORA — Talent AI · CashFlow AI · BooklyPro · NEXORA AI
       </footer>
     </div>
   )
