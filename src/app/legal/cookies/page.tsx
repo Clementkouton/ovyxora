@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 import { LegalLayout, type SectionLegale } from "../legal-layout"
 
 /**
- * OVYXORA — Politique de gestion des cookies.
+ * NEXORA — Politique de gestion des cookies.
  */
 export const metadata: Metadata = {
   title: "Gestion des cookies",
   description:
-    "Politique de cookies OVYXORA : cookies strictement nécessaires (session, organisation active), préférences (thème) et absence de traceurs publicitaires.",
+    "Politique de cookies NEXORA : cookies strictement nécessaires (session, organisation active), préférences (thème) et absence de traceurs publicitaires.",
 }
 
 const SECTIONS: SectionLegale[] = [
@@ -30,7 +30,7 @@ const SECTIONS: SectionLegale[] = [
     contenu: (
       <>
         <p>
-          OVYXORA utilise uniquement des cookies <strong>strictement
+          NEXORA utilise uniquement des cookies <strong>strictement
           nécessaires</strong> au fonctionnement du service :
         </p>
         <p>
@@ -68,7 +68,7 @@ const SECTIONS: SectionLegale[] = [
     contenu: (
       <>
         <p>
-          OVYXORA n&apos;utilise <strong>aucun</strong> cookie publicitaire,
+          NEXORA n&apos;utilise <strong>aucun</strong> cookie publicitaire,
           aucun traceur de réseau social et aucune solution de mesure
           d&apos;audience tierce déposant des cookies. Aucun consentement
           publicitaire n&apos;est donc requis pour naviguer sur le site.
@@ -100,7 +100,7 @@ export default function CookiesPage() {
   return (
     <LegalLayout
       titre="Gestion des cookies"
-      accroche="La liste exhaustive des cookies utilisés par OVYXORA — volontairement courte et sans traceurs publicitaires."
+      accroche="La liste exhaustive des cookies utilisés par NEXORA — volontairement courte et sans traceurs publicitaires."
       majLe="5 décembre 2025"
       sections={SECTIONS}
     />

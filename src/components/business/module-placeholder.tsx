@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 
 /**
- * OVYXORA — Écran d'accueil transitoire d'un module.
+ * NEXORA — Écran d'accueil transitoire d'un module.
  * Chaque module reçoit son interface complète dans les lots suivants
  * (LOT 3 : équipe & paramètres — LOT 4 : Talent AI — LOT 5 : CashFlow AI —
  * LOT 6 : BooklyPro & copilote). Le garde d'accès reste déjà actif.

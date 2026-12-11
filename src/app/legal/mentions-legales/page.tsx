@@ -2,13 +2,13 @@ import type { Metadata } from "next"
 import { LegalLayout, type SectionLegale } from "../legal-layout"
 
 /**
- * OVYXORA — Mentions légales du site public.
+ * NEXORA — Mentions légales du site public.
  * Éditeur : KOUTON Clément / OVYXORA — Hébergement : Vercel & Neon.
  */
 export const metadata: Metadata = {
   title: "Mentions légales",
   description:
-    "Mentions légales du site OVYXORA : éditeur, hébergement (Vercel & Neon), propriété intellectuelle et contact.",
+    "Mentions légales du site NEXORA : éditeur, hébergement (Vercel & Neon), propriété intellectuelle et contact.",
 }
 
 const SECTIONS: SectionLegale[] = [
@@ -72,7 +72,7 @@ const SECTIONS: SectionLegale[] = [
         </p>
         <p>
           Les libellés « Talent AI », « CashFlow AI », « BooklyPro » et
-          « OVYXORA AI » désignent les modules de la plateforme OVYXORA.
+          « NEXORA AI » désignent les modules de la plateforme NEXORA.
         </p>
       </>
     ),
@@ -137,7 +137,7 @@ export default function MentionsLegalesPage() {
   return (
     <LegalLayout
       titre="Mentions légales"
-      accroche="Informations légales relatives à l'édition, l'hébergement et l'exploitation du site public OVYXORA."
+      accroche="Informations légales relatives à l'édition, l'hébergement et l'exploitation du site public NEXORA."
       majLe="5 décembre 2025"
       sections={SECTIONS}
     />
