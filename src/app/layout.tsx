@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { OvyxoraChatbot } from "@/components/ai/ovyxora-chatbot";
+import { NexoraChatbot } from "@/components/ai/nexora-chatbot";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,11 +16,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "OVYXORA — Gérez votre entreprise intelligemment",
-    template: "%s · OVYXORA",
+    default: "NEXORA — Gérez votre entreprise intelligemment",
+    template: "%s · NEXORA",
   },
   description:
-    "OVYXORA réunit le recrutement (Talent AI), la facturation (CashFlow AI), les rendez-vous (BooklyPro) et un copilote IA dans une seule plateforme pensée pour les entreprises.",
+    "NEXORA réunit le recrutement (Talent AI), la facturation (CashFlow AI), les rendez-vous (BooklyPro) et un copilote IA dans une seule plateforme pensée pour les entreprises.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -31,8 +31,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <body className="min-h-full flex flex-col">
         {children}
-        {/* Assistant OVYXORA AI — disponible partout, persistant sur Neon */}
-        <OvyxoraChatbot />
+        {/* Assistant NEXORA AI — disponible partout, persistant sur Neon */}
+        <NexoraChatbot />
       </body>
     </html>
   );

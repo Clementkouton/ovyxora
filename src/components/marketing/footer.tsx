@@ -1,7 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { IconMail, IconMapPin, IconWorld } from "@tabler/icons-react"
-import { OVYXORA_MODULES } from "@/lib/modules"
+import { NEXORA_MODULES } from "@/lib/modules"
 
 const PRODUIT_LIENS = [
   { label: "Tous les modules", href: "/modules" },
@@ -25,7 +25,7 @@ const LEGAL_LIENS = [
 ]
 
 /**
- * OVYXORA — Footer global du site public.
+ * NEXORA — Footer global du site public.
  * Marque, liens produit, pages dédiées des 4 modules, espace Connect et
  * pages légales. Utilisé sur toutes les pages publiques hors landing
  * (celle-ci conserve sa bannière CTA finale via landing-footer).
@@ -40,7 +40,7 @@ export function Footer() {
             <Link href="/" className="flex items-center gap-2.5">
               <Image
                 src="/logo-ovyxora-full.png"
-                alt="OVYXORA"
+                alt="NEXORA"
                 width={840}
                 height={198}
                 className="h-9 w-auto"
@@ -88,7 +88,7 @@ export function Footer() {
               Modules
             </p>
             <ul className="mt-4 space-y-2.5">
-              {OVYXORA_MODULES.map((module) => (
+              {NEXORA_MODULES.map((module) => (
                 <li key={module.slug}>
                   <Link
                     href={module.href}
@@ -143,7 +143,7 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-slate-200/80 pt-6 sm:flex-row">
           <p className="text-xs font-medium text-slate-400">
-            © 2026 OVYXORA. Tous droits réservés.
+            © 2026 NEXORA — par OVYXORA. Tous droits réservés.
           </p>
           <p className="text-xs font-medium text-slate-400">
             Conçu pour les organisations ambitieuses — propulsé par l&apos;IA.

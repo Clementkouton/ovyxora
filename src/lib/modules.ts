@@ -7,7 +7,7 @@ import {
 
 /**
  * ===========================================================================
- * OVYXORA — Registre central des 4 modules
+ * NEXORA — Registre central des 4 modules
  * ---------------------------------------------------------------------------
  * Source de vérité partagée par le menu principal (dropdown Modules), le
  * footer global, l'index /modules, le sélecteur latéral des pages modules
@@ -15,7 +15,7 @@ import {
  * ===========================================================================
  */
 
-export interface OvyxoraModule {
+export interface NexoraModule {
   /** Identifiant d'URL (ex. /modules/talent-ai). */
   slug: string
   /** Nom commercial affiché (navbar, footer, cartes). */
@@ -30,7 +30,7 @@ export interface OvyxoraModule {
   roles: string[]
 }
 
-export const OVYXORA_MODULES: OvyxoraModule[] = [
+export const NEXORA_MODULES: NexoraModule[] = [
   {
     slug: "talent-ai",
     name: "Talent AI",
@@ -56,24 +56,24 @@ export const OVYXORA_MODULES: OvyxoraModule[] = [
     name: "BooklyPro",
     tagline: "Réservations en ligne, planning & rappels auto",
     description:
-      "Un agenda qui se remplit 24 h/24 grâce aux réservations OVYXORA Connect, des rappels automatiques 24 h et 1 h avant chaque rendez-vous et des factures générées sans effort.",
+      "Un agenda qui se remplit 24 h/24 grâce aux réservations NEXORA Connect, des rappels automatiques 24 h et 1 h avant chaque rendez-vous et des factures générées sans effort.",
     href: "/modules/booklypro",
     icon: IconCalendarEvent,
     roles: ["Propriétaire", "Responsable Planification", "Collaborateur-Prestataire"],
   },
   {
-    slug: "ovyxora-ai",
-    name: "OVYXORA AI",
+    slug: "nexora-ai",
+    name: "NEXORA AI",
     tagline: "Assistant copilote contextuel sécurisé",
     description:
       "Un copilote qui connaît vos candidatures, vos impayés et votre agenda, répond en langage naturel et respecte strictement les permissions de chaque rôle.",
-    href: "/modules/ovyxora-ai",
+    href: "/modules/nexora-ai",
     icon: IconRobot,
     roles: ["Tous les rôles — réponses filtrées par permissions RBAC"],
   },
 ]
 
 /** Retrouve un module par son identifiant d'URL (slug). */
-export function getModuleBySlug(slug: string): OvyxoraModule | undefined {
-  return OVYXORA_MODULES.find((module) => module.slug === slug)
+export function getModuleBySlug(slug: string): NexoraModule | undefined {
+  return NEXORA_MODULES.find((module) => module.slug === slug)
 }

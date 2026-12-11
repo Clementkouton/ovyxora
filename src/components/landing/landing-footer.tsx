@@ -28,7 +28,7 @@ const COLONNES = [
       { label: "Talent AI", href: "/modules/talent-ai" },
       { label: "CashFlow AI", href: "/modules/cashflow-ai" },
       { label: "BooklyPro", href: "/modules/booklypro" },
-      { label: "OVYXORA AI", href: "/modules/ovyxora-ai" },
+      { label: "NEXORA AI", href: "/modules/nexora-ai" },
     ],
   },
   {
@@ -90,7 +90,7 @@ export function LandingFooter() {
                 Prêt au décollage
               </span>
               <h2 className="mx-auto mt-5 max-w-2xl text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-[2.75rem]">
-                Lancez votre organisation sur OVYXORA{" "}
+                Lancez votre organisation sur NEXORA{" "}
                 <span className="text-[#F59E0B]">aujourd’hui</span>
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-300">
@@ -102,7 +102,7 @@ export function LandingFooter() {
                   href="/register"
                   className="flex w-full items-center justify-center gap-2 rounded-full bg-[#F59E0B] px-8 py-3.5 text-sm font-bold text-white shadow-lg shadow-amber-500/30 transition-all hover:-translate-y-0.5 hover:bg-[#fbbf24] sm:w-auto"
                 >
-                  Lancer OVYXORA gratuitement
+                  Lancer NEXORA gratuitement
                   <IconArrowRight className="h-4 w-4" stroke={2} />
                 </Link>
                 <Link
@@ -128,7 +128,7 @@ export function LandingFooter() {
               <Link href="/" className="flex items-center gap-2.5">
                 <Image
                   src="/logo-ovyxora-full.png"
-                  alt="OVYXORA"
+                  alt="NEXORA"
                   width={840}
                   height={198}
                   className="h-9 w-auto"
@@ -171,7 +171,7 @@ export function LandingFooter() {
           </div>
 
           <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-slate-200/80 pt-6 sm:flex-row">
-            <p className="text-xs font-medium text-slate-400">© 2026 OVYXORA. Tous droits réservés.</p>
+            <p className="text-xs font-medium text-slate-400">© 2026 NEXORA — par OVYXORA. Tous droits réservés.</p>
             <p className="text-xs font-medium text-slate-400">
               Conçu pour les organisations ambitieuses — propulsé par l’IA.
             </p>
