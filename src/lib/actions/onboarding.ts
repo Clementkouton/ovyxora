@@ -12,7 +12,7 @@ import type { AuthActionState } from "@/lib/actions/types"
 
 /**
  * ===========================================================================
- * OVYXORA — Server Actions d'onboarding (création de l'organisation)
+ * NEXORA — Server Actions d'onboarding (création de l'organisation)
  * ---------------------------------------------------------------------------
  * 3 étapes côté client (identité → besoins → confirmation), une seule action
  * serveur transactionnelle à la fin. Le propriétaire devient membre OWNER.
@@ -29,7 +29,7 @@ function modulesForFocus(focus: string): string[] {
     case "BOOKLY":
       return ["BOOKLY_PRO"]
     case "FULL_SUITE":
-      return ["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "OVYXORA_AI"]
+      return ["TALENT_AI", "CASHFLOW_AI", "BOOKLY_PRO", "NEXORA_AI"]
     default:
       return []
   }
@@ -134,7 +134,7 @@ export async function createOrganizationAction(
       maxAge: 60 * 60 * 24 * 30,
     })
   } catch (error) {
-    console.error("[OVYXORA ONBOARDING] Échec de création de l'organisation :", error)
+    console.error("[NEXORA ONBOARDING] Échec de création de l'organisation :", error)
     return { error: "La création de l'organisation a échoué. Veuillez réessayer dans quelques instants." }
   }
 

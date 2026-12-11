@@ -5,7 +5,7 @@ import { IconBrandCashapp, IconLoader2 } from "@tabler/icons-react"
 
 /**
  * ===========================================================================
- * OVYXORA — Bouton de paiement SasPay (Mobile Money / Cartes)
+ * NEXORA — Bouton de paiement SasPay (Mobile Money / Cartes)
  * ---------------------------------------------------------------------------
  * Ne transmet JAMAIS de montant : le serveur recalcule le prix exact à partir
  * du purpose + identifiant (plan, module, facture, réservation) et renvoie
@@ -18,7 +18,7 @@ export interface SaspayCheckoutPayload {
   organizationId?: string
   plan?: "PRO" | "ENTERPRISE"
   billingPeriod?: "MONTHLY" | "ANNUAL"
-  module?: "TALENT_AI" | "CASHFLOW_AI" | "BOOKLY_PRO" | "OVYXORA_AI"
+  module?: "TALENT_AI" | "CASHFLOW_AI" | "BOOKLY_PRO" | "NEXORA_AI"
   invoiceId?: string
   invoiceToken?: string
   bookingId?: string
