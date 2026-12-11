@@ -64,7 +64,7 @@ const SECTIONS: SectionLegale[] = [
         <p>
           L&apos;ensemble des éléments du site — marque OVYXORA, logotype,
           textes, illustrations, interfaces, code source — est protégé par le
-          droit d'auteur et le droit des marques.
+          droit d&apos;auteur et le droit des marques.
         </p>
         <p>
           Toute reproduction, adaptation ou exploitation, totale ou partielle,
