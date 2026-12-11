@@ -13,7 +13,7 @@ import {
 } from "@tabler/icons-react"
 import { AnimatePresence, motion } from "framer-motion"
 import { Sheet } from "@/components/ui/sheet"
-import { NEXORA_MODULES } from "@/lib/modules"
+import { OVYXORA_MODULES } from "@/lib/modules"
 
 const NAV_LINKS = [
   { label: "Accueil", href: "/" },
@@ -23,10 +23,10 @@ const NAV_LINKS = [
 ] as const
 
 /**
- * NEXORA — Barre de navigation publique principale.
+ * OVYXORA — Barre de navigation publique principale.
  *
  * Alignement garanti sur une seule ligne (whitespace-nowrap) :
- *  - gauche : logo officiel NEXORA (icône seule sur mobile, logo complet
+ *  - gauche : logo officiel OVYXORA (icône seule sur mobile, logo complet
  *    icône + mot-symbole sur md/lg) ;
  *  - centre : Accueil, Modules (menu déroulant 2 colonnes avec icônes et
  *    accroches), Tarifs, À propos, Contact ;
@@ -79,12 +79,12 @@ export function Navbar() {
             : "border-white/50 bg-white/60 shadow-sm backdrop-blur-md"
         }`}
       >
-        {/* Logo officiel NEXORA — icône seule sur mobile (écran sm),
+        {/* Logo officiel OVYXORA — icône seule sur mobile (écran sm),
             logo complet icône + mot-symbole sur md/lg (assets du client). */}
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2.5"
-          aria-label="NEXORA — Accueil"
+          aria-label="OVYXORA — Accueil"
         >
           <Image
             src="/logo-ovyxora-icon.png"
@@ -153,7 +153,7 @@ export function Navbar() {
                 >
                   <div className="whitespace-normal rounded-2xl border border-slate-200/80 bg-white shadow-xl shadow-slate-900/10">
                     <div className="grid grid-cols-2 gap-3 p-4">
-                      {NEXORA_MODULES.map((module) => {
+                      {OVYXORA_MODULES.map((module) => {
                         const Icon = module.icon
                         return (
                           <Link
@@ -243,7 +243,7 @@ export function Navbar() {
       <Sheet
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
-        title="Menu NEXORA"
+        title="Menu OVYXORA"
         description="Naviguez entre les modules et les pages essentielles."
       >
         <div className="flex-1 overflow-y-auto px-5 py-4">
@@ -285,7 +285,7 @@ export function Navbar() {
                     className="overflow-hidden"
                   >
                     <div className="ml-3 flex flex-col gap-0.5 border-l border-slate-200 pl-3">
-                      {NEXORA_MODULES.map((module) => {
+                      {OVYXORA_MODULES.map((module) => {
                         const Icon = module.icon
                         return (
                           <Link

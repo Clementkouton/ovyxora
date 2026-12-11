@@ -11,11 +11,11 @@ import type { CopilotActionState } from "@/lib/actions/types"
 
 /**
  * ===========================================================================
- * NEXORA — Server Actions du copilote NEXORA AI (LOT 6b)
+ * OVYXORA — Server Actions du copilote OVYXORA AI (LOT 6b)
  * ---------------------------------------------------------------------------
  * Assistant conversationnel transverse : chaque réponse est construite à
  * partir des seules données autorisées par le rôle de l'utilisateur
- * (cloisonnement RBAC strict). Module NEXORA_AI requis.
+ * (cloisonnement RBAC strict). Module OVYXORA_AI requis.
  * ===========================================================================
  */
 
@@ -191,7 +191,7 @@ async function buildRoleScopedAnswer(
 
     // ----------------------------------------------------------------- Salut
     case "GREETING":
-      return `Bonjour ! Je suis le copilote NEXORA AI de ${organizationName}. Je réponds uniquement avec les données que votre rôle (${role}) est autorisé à consulter. Posez une question sur l'agenda, la trésorerie, le recrutement, l'équipe ou l'organisation.`
+      return `Bonjour ! Je suis le copilote OVYXORA AI de ${organizationName}. Je réponds uniquement avec les données que votre rôle (${role}) est autorisé à consulter. Posez une question sur l'agenda, la trésorerie, le recrutement, l'équipe ou l'organisation.`
 
     // --------------------------------------------------------------- Aide / inconnu
     default: {
@@ -216,7 +216,7 @@ export async function askCopilotAction(input: {
     return { error: parsed.error.issues[0]?.message ?? "Message invalide." }
   }
 
-  const auth = await authorizeAction(parsed.data.organizationId, { module: "NEXORA_AI" })
+  const auth = await authorizeAction(parsed.data.organizationId, { module: "OVYXORA_AI" })
   if (!auth.ok) {
     return { error: auth.error }
   }
@@ -236,7 +236,7 @@ export async function askCopilotAction(input: {
       canWriteFinance: hasPermission(auth.role, "finance_write"),
     })
   } catch (error) {
-    console.error("[NEXORA COPILOT] Échec de la réponse :", error)
+    console.error("[OVYXORA COPILOT] Échec de la réponse :", error)
     return {
       error: "Le copilote n'a pas pu consulter vos données. Réessayez dans quelques instants.",
     }

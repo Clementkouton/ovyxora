@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 import { LegalLayout, type SectionLegale } from "../legal-layout"
 
 /**
- * NEXORA — Conditions générales d'utilisation (CGU).
+ * OVYXORA — Conditions générales d'utilisation (CGU).
  */
 export const metadata: Metadata = {
   title: "Conditions générales d'utilisation",
   description:
-    "Conditions générales d'utilisation de la plateforme NEXORA : comptes, abonnements, utilisation acceptable, résiliation et droit applicable.",
+    "Conditions générales d'utilisation de la plateforme OVYXORA : comptes, abonnements, utilisation acceptable, résiliation et droit applicable.",
 }
 
 const SECTIONS: SectionLegale[] = [
@@ -19,9 +19,9 @@ const SECTIONS: SectionLegale[] = [
         <p>
           Les présentes Conditions générales d&apos;utilisation (« CGU »)
           régissent l&apos;accès et l&apos;usage de la plateforme{" "}
-          <strong>NEXORA</strong> : suite SaaS composée des modules Talent AI,
-          CashFlow AI, BooklyPro et NEXORA AI, et de l&apos;espace public
-          NEXORA Connect.
+          <strong>OVYXORA</strong> : suite SaaS composée des modules Talent AI,
+          CashFlow AI, BooklyPro et OVYXORA AI, et de l&apos;espace public
+          OVYXORA Connect.
         </p>
         <p>
           La création d&apos;un compte ou la simple navigation dans l&apos;espace
@@ -103,7 +103,7 @@ const SECTIONS: SectionLegale[] = [
     contenu: (
       <>
         <p>
-          Il est interdit d&apos;utiliser NEXORA pour : publier des offres
+          Il est interdit d&apos;utiliser OVYXORA pour : publier des offres
           discriminatoires ou illégales, émettre des factures fictives,
           contourner les mécanismes de sécurité ou de facturation, tenter
           d&apos;accéder aux données d&apos;une autre organisation, ou surcharger
@@ -200,7 +200,7 @@ export default function CguPage() {
   return (
     <LegalLayout
       titre="Conditions générales d'utilisation"
-      accroche="Les règles qui encadrent l'accès et l'usage de la plateforme NEXORA et de l'espace NEXORA Connect."
+      accroche="Les règles qui encadrent l'accès et l'usage de la plateforme OVYXORA et de l'espace OVYXORA Connect."
       majLe="5 décembre 2025"
       sections={SECTIONS}
     />
