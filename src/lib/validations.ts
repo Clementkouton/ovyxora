@@ -393,3 +393,40 @@ export const candidateProfileSchema = z.object({
   phone: z.string().trim().max(30).optional().or(z.literal("")),
   skills: z.array(z.string().trim().min(1).max(50)).max(30).default([]),
 })
+
+// ---------------------------------------------------------------------------
+// Établissements — multi-Branch (Étape 3)
+// ---------------------------------------------------------------------------
+
+export const branchFormSchema = z.object({
+  organizationId: z.string().min(1),
+  // Présent = modification ; vide = création.
+  branchId: z.string().optional().or(z.literal("")),
+  name: z.string().trim().min(2, "Le nom de l'établissement est requis (2 caractères minimum).").max(80),
+  address: z.string().trim().max(160).optional().or(z.literal("")),
+  city: z.string().trim().max(80).optional().or(z.literal("")),
+  phone: z.string().trim().max(30).optional().or(z.literal("")),
+  email: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .or(z.literal(""))
+    .refine(
+      (value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
+      "Adresse e-mail de l'établissement invalide."
+    ),
+})
+
+export const branchAssignSchema = z.object({
+  organizationId: z.string().min(1),
+  memberId: z.string().min(1, "Collaborateur manquant."),
+  // Vide = retrait de l'affectation (périmètre global).
+  branchId: z.string().optional().or(z.literal("")),
+})
+
+export const branchManagerSchema = z.object({
+  organizationId: z.string().min(1),
+  branchId: z.string().min(1, "Établissement manquant."),
+  memberId: z.string().min(1, "Collaborateur manquant."),
+})

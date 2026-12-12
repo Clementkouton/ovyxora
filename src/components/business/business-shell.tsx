@@ -4,6 +4,7 @@ import { useState, useTransition, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
+  Building2,
   CalendarCheck,
   ChevronsUpDown,
   LayoutDashboard,
@@ -50,6 +51,8 @@ interface BusinessShellProps {
   role: MemberRole
   isOwner: boolean
   organizations: Array<{ id: string; name: string }>
+  /** Étape 3 : affiche l'entrée « Établissements » si branches:view est couvert (défaut : masquée). */
+  canViewBranches?: boolean
   children: ReactNode
 }
 
@@ -58,6 +61,8 @@ interface NavItem {
   label: string
   icon: typeof Users
   module?: ModuleType
+  /** Entrée soumise à une condition d'accès résolue côté serveur. */
+  gate?: "branches"
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -67,6 +72,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/business/bookly", label: "BooklyPro", icon: CalendarCheck, module: "BOOKLY_PRO" },
   { href: "/business/copilote", label: "Copilote", icon: MessageCircle, module: "OVYXORA_AI" },
   { href: "/business/equipe", label: "Équipe", icon: Users },
+  { href: "/business/branches", label: "Établissements", icon: Building2, gate: "branches" },
   { href: "/business/settings", label: "Paramètres", icon: Settings },
 ]
 
@@ -76,15 +82,18 @@ export function BusinessShell({
   role,
   isOwner,
   organizations,
+  canViewBranches = false,
   children,
 }: BusinessShellProps) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [switching, startSwitching] = useTransition()
 
-  const visibleItems = NAV_ITEMS.filter(
-    (item) => !item.module || activeOrganization.activeModules.includes(item.module)
-  )
+  const visibleItems = NAV_ITEMS.filter((item) => {
+    if (item.module && !activeOrganization.activeModules.includes(item.module)) return false
+    if (item.gate === "branches" && !canViewBranches) return false
+    return true
+  })
 
   function switchOrganization(organizationId: string) {
     if (organizationId === activeOrganization.id) return

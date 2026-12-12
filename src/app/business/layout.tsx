@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { redirect } from "next/navigation"
 import { requireUser } from "@/lib/session"
 import { isMemberRole, isModuleType, parseJsonArray } from "@/lib/rbac-core"
+import { getBranchAccessContext } from "@/lib/branch-scope"
 import { getActiveWorkspace } from "@/lib/workspace-context"
 import { prisma } from "@/lib/prisma"
 import { BusinessShell } from "@/components/business/business-shell"
@@ -36,6 +37,10 @@ export default async function BusinessLayout({ children }: { children: ReactNode
     redirect("/onboarding")
   }
 
+  // Étape 3 (multi-établissements) : l'entrée « Établissements » n'apparaît que
+  // si le rôle du membre couvre « branches:view » (RBAC granulaire).
+  const branchAccess = await getBranchAccessContext(workspace.organization.id, user.id)
+
   return (
     <BusinessShell
       user={{ name: user.name, email: user.email, avatarUrl: user.avatarUrl }}
@@ -47,6 +52,7 @@ export default async function BusinessLayout({ children }: { children: ReactNode
       }}
       role={workspace.role}
       isOwner={workspace.isOwner}
+      canViewBranches={branchAccess?.canView ?? false}
       organizations={memberships.map((membership) => ({
         id: membership.organization.id,
         name: membership.organization.name,
