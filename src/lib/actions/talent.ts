@@ -17,6 +17,7 @@ import {
   applicationNoteSchema,
 } from "@/lib/validations"
 import { generateJobOfferDraft } from "@/lib/ai/engine"
+import { dispatchAutomationTrigger } from "@/lib/ai/automations"
 import { sendApplicationStatusEmail } from "@/lib/mail"
 import type { TalentActionState } from "@/lib/actions/types"
 
@@ -303,6 +304,15 @@ export async function updateApplicationStatusAction(
     details: { candidate: application.candidate.email, from: application.status, to: parsed.data.status },
   })
 
+  // Automatisations intermodules (Étape 5) : déclencheur « Candidat recruté ».
+  if (parsed.data.status === "HIRED") {
+    await dispatchAutomationTrigger(auth.organization.id, "CANDIDATE_HIRED", {
+      candidateName: application.candidate.name,
+      candidateEmail: application.candidate.email,
+      offerTitle: application.jobOffer.title,
+    })
+  }
+
   revalidatePath("/business/talent")
   revalidatePath("/business/dashboard")
 
@@ -397,6 +407,14 @@ export async function scheduleInterviewAction(
       interviewDate: interviewDate.toISOString(),
       link: interviewLink,
     },
+  })
+
+  // Automatisations intermodules (Étape 5) : déclencheur « Entretien programmé ».
+  await dispatchAutomationTrigger(auth.organization.id, "INTERVIEW_SCHEDULED", {
+    candidateName: application.candidate.name,
+    candidateEmail: application.candidate.email,
+    offerTitle: application.jobOffer.title,
+    interviewDate: interviewDate.toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" }),
   })
 
   revalidatePath("/business/talent")
