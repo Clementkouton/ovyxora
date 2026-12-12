@@ -8,6 +8,7 @@ import { AUDIT_ACTIONS, logAudit } from "@/lib/security/audit"
 import { findOrCreateClientUser } from "@/lib/client-user"
 import { computeAvailableSlots } from "@/lib/booking-availability"
 import { runCashflowBridge } from "@/lib/booking-bridge"
+import { dispatchAutomationTrigger } from "@/lib/ai/automations"
 import {
   serviceSchema,
   bookingStatusSchema,
@@ -296,6 +297,14 @@ export async function createManualBookingAction(
     details: { service: service.title, client: client.email, staffId, startTime: startTime.toISOString(), manual: true },
   })
 
+  // Automatisations intermodules (Étape 5) : déclencheur « Nouveau rendez-vous ».
+  await dispatchAutomationTrigger(auth.organization.id, "NEW_BOOKING", {
+    serviceTitle: service.title,
+    clientName: client.name,
+    startTime: startTime.toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" }),
+    durationMinutes: service.durationMinutes,
+  })
+
   revalidatePath("/business/bookly")
   revalidatePath("/business/dashboard")
 
@@ -374,6 +383,26 @@ export async function updateBookingStatusAction(
     entityId: booking.id,
     details: { service: booking.service.title, from: booking.status, to: parsed.data.status },
   })
+
+  // Automatisations intermodules (Étape 5) : « Rendez-vous confirmé » et
+  // « Prestation terminée ».
+  if (parsed.data.status === "CONFIRMED") {
+    await dispatchAutomationTrigger(booking.organizationId, "BOOKING_CONFIRMED", {
+      serviceTitle: booking.service.title,
+      clientName: booking.client.name,
+      startTime: new Date(booking.startTime).toLocaleString("fr-FR", {
+        dateStyle: "full",
+        timeStyle: "short",
+      }),
+    })
+  }
+  if (parsed.data.status === "COMPLETED") {
+    await dispatchAutomationTrigger(booking.organizationId, "SERVICE_COMPLETED", {
+      serviceTitle: booking.service.title,
+      clientName: booking.client.name,
+      completedAt: new Date().toLocaleDateString("fr-FR"),
+    })
+  }
 
   revalidatePath("/business/bookly")
   revalidatePath("/business/cashflow")
@@ -480,6 +509,14 @@ export async function createPublicBookingAction(
       source: "public",
       accountCreated: client.created,
     },
+  })
+
+  // Automatisations intermodules (Étape 5) : déclencheur « Nouveau rendez-vous ».
+  await dispatchAutomationTrigger(organization.id, "NEW_BOOKING", {
+    serviceTitle: service.title,
+    clientName: client.name,
+    startTime: startTime.toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" }),
+    durationMinutes: service.durationMinutes,
   })
 
   revalidatePath("/business/bookly")
