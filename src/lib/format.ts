@@ -73,8 +73,8 @@ export function uniqueSlug(base: string): string {
   return `${clean}-${suffix}`
 }
 
-/** Numérotation séquentielle : DEV-2026-0001 (devis) / FAC-2026-0001 (facture). */
-export function formatSequentialNumber(prefix: "DEV" | "FAC", year: number, sequence: number): string {
+/** Numérotation séquentielle : DEV-2026-0001 (devis) / FAC-2026-0001 (facture) / AVO-2026-0001 (avoir, Étape 4). */
+export function formatSequentialNumber(prefix: "DEV" | "FAC" | "AVO", year: number, sequence: number): string {
   return `${prefix}-${year}-${String(sequence).padStart(4, "0")}`
 }
 
@@ -96,6 +96,7 @@ export const STATUS_LABELS = {
   invoice: {
     DRAFT: "Brouillon",
     SENT: "Envoyée",
+    PARTIAL: "Partiellement payée",
     PAID: "Payée",
     OVERDUE: "En retard",
     CANCELLED: "Annulée",
@@ -103,6 +104,7 @@ export const STATUS_LABELS = {
   invoiceType: {
     QUOTE: "Devis",
     INVOICE: "Facture",
+    CREDIT_NOTE: "Avoir",
   } as Record<string, string>,
   booking: {
     PENDING: "En attente",
@@ -115,5 +117,22 @@ export const STATUS_LABELS = {
     BANK_TRANSFER: "Virement bancaire",
     CARD: "Carte bancaire",
     MOBILE_MONEY: "Mobile Money",
+  } as Record<string, string>,
+  // Circuit de validation des dépenses (Étape 4)
+  expenseApproval: {
+    PENDING: "En attente de validation",
+    APPROVED: "Validée",
+    REJECTED: "Rejetée",
+  } as Record<string, string>,
+  // Cycle de vie des entretiens structurés (Étape 4)
+  interview: {
+    SCHEDULED: "Programmé",
+    COMPLETED: "Terminé",
+    CANCELLED: "Annulé",
+    RESCHEDULED: "Reprogrammé",
+  } as Record<string, string>,
+  interviewFormat: {
+    PRESENTIEL: "Présentiel",
+    VISIO: "Visioconférence",
   } as Record<string, string>,
 } as const
