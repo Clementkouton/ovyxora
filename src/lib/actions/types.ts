@@ -7,6 +7,8 @@
  * ===========================================================================
  */
 
+import type { AutomationActionSpec, AutomationConditionSpec } from "@/lib/ai/automations"
+
 export interface AuthActionState {
   /** Message d'erreur en français affiché sous le formulaire. */
   error?: string | null
@@ -73,4 +75,53 @@ export interface CopilotActionState {
   error?: string | null
   /** Réponse du copilote (texte structuré, lignes courtes). */
   answer?: string | null
+}
+
+/** État des actions d'automatisation OVYXORA AI (Étape 5). */
+export interface AutomationActionState {
+  error?: string | null
+  success?: string | null
+}
+
+// ---------------------------------------------------------------------------
+// OVYXORA AI — Centre d'automatisations (Étape 5) : formes sérialisées
+// renvoyées au client par les server actions et la page serveur.
+// ---------------------------------------------------------------------------
+
+export interface AutomationListItem {
+  id: string
+  name: string
+  description: string
+  trigger: string
+  triggerLabel: string
+  conditions: AutomationConditionSpec[]
+  actions: AutomationActionSpec[]
+  isActive: boolean
+  runCount: number
+  lastRunAt: string | null
+  createdAt: string
+}
+
+export interface AutomationPendingItem {
+  id: string
+  automationName: string
+  actionType: string
+  triggerLabel: string
+  createdAt: string
+  summary: string
+}
+
+export interface AutomationLogItem {
+  id: string
+  automationName: string
+  status: string
+  summary: string
+  error: string | null
+  createdAt: string
+}
+
+export interface AutomationsData {
+  automations: AutomationListItem[]
+  pending: AutomationPendingItem[]
+  logs: AutomationLogItem[]
 }
