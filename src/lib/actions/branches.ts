@@ -26,7 +26,7 @@ import type { AuthActionState } from "@/lib/actions/types"
  *   - affectation des collaborateurs à un établissement ;
  *   - désignation du « Responsable d'Établissement » (CustomRole système).
  * Chaque action :
- *   1. autorise via authorizeBranchAction (RBAC granulaire branches:*/team:*) ;
+ *   1. autorise via authorizeBranchAction (RBAC granulaire « branches:* » / « team:* ») ;
  *   2. respecte le périmètre du membre (Responsable d'Établissement limité à
  *      son établissement d'affectation) ;
  *   3. journalise dans AuditLog (actions BRANCH_*) ;
