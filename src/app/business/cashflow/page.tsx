@@ -1,18 +1,22 @@
 import { prisma } from "@/lib/prisma"
 import { getActiveWorkspace } from "@/lib/workspace-context"
 import { requireBusinessMembership } from "@/lib/session"
-import { hasPermission } from "@/lib/rbac-core"
+import { hasPermission, hasGranularPermissionFor, parseCustomRolePermissions, resolveGranularPermissions } from "@/lib/rbac-core"
 import { signInvoiceToken } from "@/lib/invoice-token"
 import { CashFlowView } from "@/app/business/cashflow/cashflow-client"
 
 /**
  * ===========================================================================
- * OVYXORA — Page CashFlow AI (LOT 5)
+ * OVYXORA — Page CashFlow AI (LOT 5 + Étape 4)
  * ---------------------------------------------------------------------------
  * CRM clients, devis et factures, dépenses, relances IA et prévision de
  * trésorerie à 30 / 60 / 90 jours. Lecture : finance_read ; écriture :
  * finance_write / sales_write selon l'objet ; dépenses et encaissements :
  * accounting_write.
+ * Étape 4 (incréments) : circuit de validation des dépenses (habilitation
+ * granulaire « expenses:approve » calculée côté serveur), suivi des montants
+ * déjà encaissés (paidAmount / statut PARTIAL). Aucune donnée existante
+ * supprimée — uniquement des champs supplémentaires exposés à l'interface.
  * ===========================================================================
  */
 
@@ -33,6 +37,19 @@ export default async function CashflowPage() {
   const canSell = hasPermission(role, "sales_write") || hasPermission(role, "finance_write")
   const canFinance = hasPermission(role, "finance_write")
   const canAccount = hasPermission(role, "accounting_write") || canFinance
+
+  // Étape 4 — habilitation granulaire de validation des dépenses du membre courant.
+  const membershipWithRole = await prisma.organizationMember.findUnique({
+    where: { userId_organizationId: { userId: guard.user.id, organizationId } },
+    include: { customRole: { select: { permissions: true } } },
+  })
+  const granularPermissions = resolveGranularPermissions({
+    role,
+    customPermissions: membershipWithRole?.customRole
+      ? parseCustomRolePermissions(membershipWithRole.customRole.permissions)
+      : null,
+  })
+  const canApproveExpenses = hasGranularPermissionFor({ role, customPermissions: granularPermissions }, "expenses:approve")
 
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -75,7 +92,7 @@ export default async function CashflowPage() {
       _sum: { total: true },
     }),
     prisma.invoice.aggregate({
-      where: { organizationId, status: { in: ["SENT", "OVERDUE"] }, type: "INVOICE" },
+      where: { organizationId, status: { in: ["SENT", "OVERDUE", "PARTIAL"] }, type: "INVOICE" },
       _sum: { total: true },
     }),
     prisma.expense.aggregate({
@@ -87,15 +104,15 @@ export default async function CashflowPage() {
       _sum: { amount: true },
     }),
     prisma.invoice.aggregate({
-      where: { organizationId, status: { in: ["SENT", "OVERDUE"] }, type: "INVOICE", dueDate: { gte: now, lte: in30 } },
+      where: { organizationId, status: { in: ["SENT", "OVERDUE", "PARTIAL"] }, type: "INVOICE", dueDate: { gte: now, lte: in30 } },
       _sum: { total: true },
     }),
     prisma.invoice.aggregate({
-      where: { organizationId, status: { in: ["SENT", "OVERDUE"] }, type: "INVOICE", dueDate: { gte: now, lte: in60 } },
+      where: { organizationId, status: { in: ["SENT", "OVERDUE", "PARTIAL"] }, type: "INVOICE", dueDate: { gte: now, lte: in60 } },
       _sum: { total: true },
     }),
     prisma.invoice.aggregate({
-      where: { organizationId, status: { in: ["SENT", "OVERDUE"] }, type: "INVOICE", dueDate: { gte: now, lte: in90 } },
+      where: { organizationId, status: { in: ["SENT", "OVERDUE", "PARTIAL"] }, type: "INVOICE", dueDate: { gte: now, lte: in90 } },
       _sum: { total: true },
     }),
   ])
@@ -106,9 +123,11 @@ export default async function CashflowPage() {
     <CashFlowView
       organizationId={organizationId}
       currency={workspace.organization.currency}
+      currentUserId={guard.user.id}
       canSell={canSell}
       canFinance={canFinance}
       canAccount={canAccount}
+      canApproveExpenses={canApproveExpenses}
       kpis={{
         paidThisMonth: paidThisMonth._sum?.total ?? 0,
         unpaidTotal: unpaidAggregate._sum?.total ?? 0,
@@ -139,6 +158,7 @@ export default async function CashflowPage() {
         taxTotal: invoice.taxTotal,
         discount: invoice.discount,
         total: invoice.total,
+        paidAmount: invoice.paidAmount,
         currency: invoice.currency,
         dueDate: invoice.dueDate ? invoice.dueDate.toISOString() : null,
         paidAt: invoice.paidAt ? invoice.paidAt.toISOString() : null,
@@ -158,7 +178,12 @@ export default async function CashflowPage() {
         currency: expense.currency,
         date: expense.date.toISOString(),
         receiptUrl: expense.receiptUrl,
+        recordedById: expense.recordedById,
         recordedByName: expense.recordedBy.name,
+        approvalStatus: expense.approvalStatus,
+        submittedById: expense.submittedById,
+        approvedById: expense.approvedById,
+        approvalNote: expense.approvalNote,
       }))}
     />
   )
