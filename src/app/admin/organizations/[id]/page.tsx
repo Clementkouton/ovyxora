@@ -204,7 +204,7 @@ export default async function AdminOrganizationDetailPage({
                 <dd className="text-lg font-bold">{organization._count.bookings}</dd>
               </div>
               <div className="rounded-lg border p-3">
-                <dt className="text-xs text-muted-foreground">Offres d'emploi</dt>
+                <dt className="text-xs text-muted-foreground">Offres d&apos;emploi</dt>
                 <dd className="text-lg font-bold">{organization._count.jobOffers}</dd>
               </div>
               <div className="rounded-lg border p-3">

@@ -98,7 +98,7 @@ export default async function AdminOrganizationsPage({ searchParams }: AdminOrga
       <div>
         <h1 className="text-xl font-bold">Organisations</h1>
         <p className="text-sm text-muted-foreground">
-          {total} espace{total > 1 ? "s" : ""} organisation — suspension de l'accès Business et supervision.
+          {total} espace{total > 1 ? "s" : ""} organisation — suspension de l&apos;accès Business et supervision.
         </p>
       </div>
 
