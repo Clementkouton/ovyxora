@@ -1,8 +1,8 @@
-import type { NextRequest } from 'next/server'
-import type { Organization } from '@prisma/client'
-import { prisma } from '@/lib/prisma'
-import { getSessionUser, type SessionUser } from '@/lib/security/auth'
-import { logAudit, getClientIp } from '@/lib/security/audit'
+import type { NextRequest } from "next/server"
+import type { Organization } from "@prisma/client"
+import { prisma } from "@/lib/prisma"
+import { getSessionUser, type SessionUser } from "@/lib/security/auth"
+import { logAudit, getClientIp } from "@/lib/security/audit"
 import {
   organizationHasModuleData,
   hasPermission,
@@ -16,7 +16,7 @@ import {
   type MemberRole,
   type ModuleType,
   type Permission,
-} from '@/lib/rbac-core'
+} from "@/lib/rbac-core"
 
 /**
  * ===========================================================================
@@ -33,7 +33,7 @@ import {
  * ===========================================================================
  */
 
-export * from '@/lib/rbac-core'
+export * from "@/lib/rbac-core"
 
 export function organizationHasModule(
   organization: Pick<Organization, "activeModules">,
