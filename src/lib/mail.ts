@@ -119,10 +119,31 @@ type MailTransporter = ReturnType<typeof createTransport>
 
 let cachedTransporter: MailTransporter | null = null
 
-function getTransporter(): MailTransporter | null {
-  const user = process.env.GMAIL_USER
-  const pass = process.env.GMAIL_APP_PASSWORD
+/**
+ * Normalise une credential Gmail lue depuis les variables d'environnement :
+ * supprime les espaces, retours à la ligne et guillemets englobants souvent
+ * introduits lors du collage dans Vercel. Un mot de passe d'application
+ * Google compte 16 caractères alphanumériques — les espaces d'affichage
+ * (« abcd efgh ijkl mnop ») ne font jamais partie de la valeur réelle, et
+ * leur présence est la première cause d'échec SMTP 535-5.7.8 BadCredentials.
+ */
+export function normalizeGmailCredential(raw: string | undefined): string | undefined {
+  if (!raw) return undefined
+  return raw.trim().replace(/^["']+|["']+$/g, '').replace(/\s+/g, '')
+}
+
+function getGmailCredentials(): { user: string; pass: string } | null {
+  const user = normalizeGmailCredential(process.env.GMAIL_USER)
+  const pass = normalizeGmailCredential(process.env.GMAIL_APP_PASSWORD)
   if (!user || !pass) {
+    return null
+  }
+  return { user, pass }
+}
+
+function getTransporter(): MailTransporter | null {
+  const credentials = getGmailCredentials()
+  if (!credentials) {
     return null
   }
   if (!cachedTransporter) {
@@ -130,14 +151,14 @@ function getTransporter(): MailTransporter | null {
       host: 'smtp.gmail.com',
       port: 465,
       secure: true,
-      auth: { user, pass },
+      auth: { user: credentials.user, pass: credentials.pass },
     })
   }
   return cachedTransporter
 }
 
 function buildFromHeader(): string {
-  const user = process.env.GMAIL_USER
+  const user = normalizeGmailCredential(process.env.GMAIL_USER)
   return user ? `"${FROM_NAME}" <${user}>` : `"${FROM_NAME}" <no-reply@ovyxora.com>`
 }
 
