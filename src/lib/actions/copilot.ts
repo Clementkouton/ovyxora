@@ -317,7 +317,6 @@ async function buildRoleScopedAnswer(
       scopeLines.push("- Agenda : rendez-vous à venir (dans le périmètre de votre rôle)")
       scopeLines.push("- Équipe : membres actifs et invitations")
       scopeLines.push("- Organisation : formule, modules actifs, paramètres")
-      scopeLines.push("- Bilan & priorités : synthèse hebdomadaire de votre périmètre")
       return `Voici ce que je peux faire pour vous en tant que ${role} :\n${scopeLines.join("\n")}\n\n${prompts.length > 0 ? `Essayez par exemple :\n${prompts.slice(0, 3).map((prompt) => `- « ${prompt} »`).join("\n")}` : ""}`
     }
   }
