@@ -125,6 +125,10 @@ export interface SessionUser {
   phone: string | null
   avatarUrl: string | null
   globalRole: string
+  // PlatformRole : USER | SUPPORT_ADMIN | SUPER_ADMIN (administration du SaaS)
+  platformRole: string
+  // UserStatus : ACTIVE | SUSPENDED (suspension plateforme)
+  status: string
   emailVerified: boolean
   createdAt: Date
 }
@@ -136,6 +140,8 @@ const SAFE_USER_SELECT = {
   phone: true,
   avatarUrl: true,
   globalRole: true,
+  platformRole: true,
+  status: true,
   emailVerified: true,
   createdAt: true,
 } as const

@@ -29,6 +29,8 @@ const SAFE_USER_SELECT = {
   phone: true,
   avatarUrl: true,
   globalRole: true,
+  platformRole: true,
+  status: true,
   emailVerified: true,
   cvUrl: true,
   createdAt: true,
@@ -50,11 +52,15 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   return user
 }
 
-/** Exige un utilisateur connecté, sinon redirige vers /login avec retour. */
+/** Exige un utilisateur connecté et actif, sinon redirige vers /login. */
 export async function requireUser(returnTo?: string): Promise<CurrentUser> {
   const user = await getCurrentUser()
   if (!user) {
     redirect(returnTo ? `/login?next=${encodeURIComponent(returnTo)}` : "/login")
+  }
+  // Suspension plateforme (Étape 2) : aucun accès aux espaces authentifiés.
+  if (user.status !== "ACTIVE") {
+    redirect("/login?suspended=1")
   }
   return user
 }
@@ -136,6 +142,11 @@ export async function requireBusinessMembership(
     redirect("/business")
   }
 
+  // Suspension plateforme (Étape 2) : espace organisation suspendu → hors ligne.
+  if (membership.organization.status !== "ACTIVE") {
+    redirect("/business")
+  }
+
   const context: MembershipContext = {
     organization: membership.organization,
     role: membership.role,
@@ -183,6 +194,13 @@ export async function authorizeAction(
   })
   if (!membership || !membership.isActive) {
     return { ok: false, error: "Vous n'êtes pas membre actif de cette organisation." }
+  }
+  // Suspension plateforme (Étape 2) : compte ou espace organisation suspendu.
+  if (user.status !== "ACTIVE") {
+    return { ok: false, error: "Votre compte est actuellement suspendu. Contactez le support OVYXORA." }
+  }
+  if (membership.organization.status !== "ACTIVE") {
+    return { ok: false, error: "Cet espace organisation est actuellement suspendu. Contactez le support OVYXORA." }
   }
   if (!isMemberRole(membership.role)) {
     return { ok: false, error: "Rôle de membre invalide. Contactez le propriétaire de l'organisation." }
