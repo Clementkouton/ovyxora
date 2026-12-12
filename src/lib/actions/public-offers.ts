@@ -6,6 +6,7 @@ import { AUDIT_ACTIONS, logAudit } from "@/lib/security/audit"
 import { MAX_CV_SIZE_BYTES, saveUpload } from "@/lib/storage"
 import { extractTextFromPdf } from "@/lib/ai/pdf-text"
 import { analyzeCv, extractSkillsFromText } from "@/lib/ai/engine"
+import { dispatchAutomationTrigger } from "@/lib/ai/automations"
 import { findOrCreateClientUser } from "@/lib/client-user"
 import type { AuthActionState } from "@/lib/actions/types"
 
@@ -156,6 +157,14 @@ export async function publicApplyAction(
     entityType: "Application",
     entityId: application.id,
     details: { score: analysis.score, strengths: analysis.strengths.length },
+  })
+
+  // Automatisations intermodules (Étape 5) : déclencheur « Nouveau candidat ».
+  await dispatchAutomationTrigger(offer.organization.id, "NEW_CANDIDATE", {
+    candidateName: name,
+    candidateEmail: email,
+    offerTitle: offer.title,
+    aiScore: analysis.score,
   })
 
   revalidatePath("/business/talent")

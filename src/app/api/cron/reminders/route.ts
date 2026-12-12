@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { jsonOk, jsonError } from "@/lib/api"
 import { sendBookingReminderEmail } from "@/lib/mail"
+import { dispatchAutomationTrigger } from "@/lib/ai/automations"
 
 /**
  * ===========================================================================
@@ -100,14 +101,53 @@ export async function GET(request: NextRequest) {
 
   // 3. Factures échues : SENT dont l'échéance est dépassée → OVERDUE.
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const overdueResult = await prisma.invoice.updateMany({
-    where: {
-      status: "SENT",
-      type: "INVOICE",
-      dueDate: { lt: startOfToday },
+  const overdueWhere = {
+    status: "SENT",
+    type: "INVOICE",
+    dueDate: { lt: startOfToday },
+  } as const
+  // Lecture préalable pour alimenter les automatisations intermodules (Étape 5).
+  const overdueInvoices = await prisma.invoice.findMany({
+    where: overdueWhere,
+    select: {
+      organizationId: true,
+      number: true,
+      total: true,
+      currency: true,
+      dueDate: true,
+      customer: { select: { name: true } },
     },
+    take: BATCH_LIMIT,
+  })
+  const overdueResult = await prisma.invoice.updateMany({
+    where: overdueWhere,
     data: { status: "OVERDUE" },
   })
+
+  // 4. Automatisations intermodules : déclencheur « Facture en retard » par
+  //    organisation concernée (le moteur ne lève jamais d'exception).
+  const invoicesByOrganization = new Map<string, typeof overdueInvoices>()
+  for (const invoice of overdueInvoices) {
+    const list = invoicesByOrganization.get(invoice.organizationId) ?? []
+    list.push(invoice)
+    invoicesByOrganization.set(invoice.organizationId, list)
+  }
+  for (const [organizationId, invoices] of invoicesByOrganization) {
+    for (const invoice of invoices) {
+      const dueDate = invoice.dueDate ? new Date(invoice.dueDate) : null
+      const daysLate = dueDate
+        ? Math.max(0, Math.floor((startOfToday.getTime() - dueDate.getTime()) / (24 * 3600 * 1000)))
+        : 0
+      await dispatchAutomationTrigger(organizationId, "INVOICE_OVERDUE", {
+        invoiceNumber: invoice.number,
+        customerName: invoice.customer?.name ?? "Client",
+        amount: invoice.total,
+        currency: invoice.currency,
+        dueDate: dueDate ? dueDate.toLocaleDateString("fr-FR") : "—",
+        daysLate,
+      })
+    }
+  }
 
   return jsonOk({
     runAt: now.toISOString(),
