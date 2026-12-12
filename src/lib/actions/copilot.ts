@@ -1,5 +1,3 @@
-"use server"
-
 import { prisma } from "@/lib/prisma"
 import { authorizeAction } from "@/lib/session"
 import { hasPermission, MODULE_METADATA, type MemberRole } from "@/lib/rbac-core"
@@ -37,6 +35,123 @@ async function buildRoleScopedAnswer(
   const firstName = role === "OWNER" ? "Propriétaire" : "membre de l'équipe"
 
   switch (intent) {
+    // ------------------------------------------- Bilan complet (8.1 — Owner)
+    case "BILAN": {
+      const now = new Date()
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+      const weekEnd = new Date(now.getTime() + 7 * 24 * 3600 * 1000)
+      const [canSeeFinance, canSeeHr] = [context.canReadFinance, context.canReadHr]
+
+      const financeStats = canSeeFinance
+        ? await prisma.invoice.aggregate({
+            where: { organizationId, status: "PAID", paidAt: { gte: monthStart } },
+            _sum: { total: true },
+          })
+        : null
+      const unpaidStats = canSeeFinance
+        ? await prisma.invoice.aggregate({
+            where: { organizationId, status: { in: ["SENT", "OVERDUE"] }, type: "INVOICE" },
+            _sum: { total: true },
+          })
+        : null
+      const [pendingBookings, teamSize, newApplications, interviewCount] = await Promise.all([
+        prisma.booking.count({
+          where: { organizationId, status: { in: ["PENDING", "CONFIRMED"] }, startTime: { gte: now, lte: weekEnd } },
+        }),
+        prisma.organizationMember.count({ where: { organizationId, isActive: true } }),
+        canSeeHr
+          ? prisma.application.count({ where: { organizationId, status: "NEW" } })
+          : Promise.resolve(0),
+        canSeeHr
+          ? prisma.application.count({ where: { organizationId, status: "INTERVIEW" } })
+          : Promise.resolve(0),
+      ])
+
+      const lines: string[] = [`Bilan de ${organizationName} :`]
+      if (financeStats && unpaidStats) {
+        lines.push(
+          `- Finances : ${formatCurrency(financeStats._sum?.total ?? 0, currency)} encaissés ce mois, ${formatCurrency(unpaidStats._sum?.total ?? 0, currency)} encore en attente.`
+        )
+      }
+      lines.push(`- Agenda : ${pendingBookings} rendez-vous confirmés ou en attente sur les 7 prochains jours.`)
+      if (canSeeHr) {
+        lines.push(
+          `- Recrutement : ${newApplications} nouvelle(s) candidature(s) à trier, ${interviewCount} entretien(s) en cours.`
+        )
+      }
+      lines.push(`- Équipe : ${teamSize} membre(s) actif(s).`)
+      lines.push(
+        "Précisez « finances », « agenda », « recrutement » ou « priorités » pour zoomer sur un périmètre."
+      )
+      return lines.join("\n")
+    }
+
+    // --------------------------------------- Priorités de la semaine (8.1)
+    case "PRIORITES": {
+      const now = new Date()
+      const weekEnd = new Date(now.getTime() + 7 * 24 * 3600 * 1000)
+      const priorities: string[] = []
+
+      if (context.canReadFinance) {
+        const [overdueCount, overdueFirst] = await Promise.all([
+          prisma.invoice.count({ where: { organizationId, status: "OVERDUE", type: "INVOICE" } }),
+          prisma.invoice.findFirst({
+            where: { organizationId, status: "OVERDUE", type: "INVOICE" },
+            select: { number: true, total: true },
+            orderBy: { dueDate: "asc" },
+          }),
+        ])
+        if (overdueCount > 0 && overdueFirst) {
+          priorities.push(
+            `1. Relancer les ${overdueCount} facture(s) en retard — dont ${overdueFirst.number} (${formatCurrency(overdueFirst.total, currency)}).`
+          )
+        }
+        const unconfirmedQuotes = await prisma.invoice.count({
+          where: { organizationId, status: "SENT", type: "QUOTE" },
+        })
+        if (unconfirmedQuotes > 0) {
+          priorities.push(`2. Faire suivre les ${unconfirmedQuotes} devis envoyés sans réponse.`)
+        }
+      }
+      if (context.canReadHr) {
+        const [newApplications, upcomingInterviews] = await Promise.all([
+          prisma.application.count({ where: { organizationId, status: "NEW" } }),
+          prisma.application.count({
+            where: { organizationId, status: "INTERVIEW", interviewDate: { gte: now, lte: weekEnd } },
+          }),
+        ])
+        if (newApplications > 0) {
+          priorities.push(
+            `${priorities.length + 1}. Trier ${newApplications} nouvelle(s) candidature(s) dans Talent AI (scoring IA déjà calculé).`
+          )
+        }
+        if (upcomingInterviews > 0) {
+          priorities.push(`${priorities.length + 1}. Préparer les ${upcomingInterviews} entretien(s) de la semaine.`)
+        }
+      }
+      const pendingBookings = await prisma.booking.count({
+        where: { organizationId, status: "PENDING", startTime: { gte: now, lte: weekEnd } },
+      })
+      if (pendingBookings > 0) {
+        priorities.push(
+          `${priorities.length + 1}. Confirmer ${pendingBookings} rendez-vous en attente dans BooklyPro (les clients attendent).`
+        )
+      }
+      const pendingValidations = await prisma.workflowLog.count({
+        where: { status: "PENDING", automation: { organizationId } },
+      })
+      if (pendingValidations > 0) {
+        priorities.push(
+          `${priorities.length + 1}. Valider ${pendingValidations} action(s) d'automatisation en attente (centre OVYXORA AI).`
+        )
+      }
+
+      if (priorities.length === 0) {
+        return `Tout est à jour chez ${organizationName} : aucune relance financière, candidature ni réservation en attente dans votre périmètre. Profitez-en pour préparer la semaine suivante ou explorer les automatisations OVYXORA AI.`
+      }
+      return `Vos priorités de la semaine :\n${priorities.join("\n")}`
+    }
+
     // ---------------------------------------------------------------- Agenda
     case "AGENDA": {
       const now = new Date()
@@ -202,6 +317,7 @@ async function buildRoleScopedAnswer(
       scopeLines.push("- Agenda : rendez-vous à venir (dans le périmètre de votre rôle)")
       scopeLines.push("- Équipe : membres actifs et invitations")
       scopeLines.push("- Organisation : formule, modules actifs, paramètres")
+      scopeLines.push("- Bilan & priorités : synthèse hebdomadaire de votre périmètre")
       return `Voici ce que je peux faire pour vous en tant que ${role} :\n${scopeLines.join("\n")}\n\n${prompts.length > 0 ? `Essayez par exemple :\n${prompts.slice(0, 3).map((prompt) => `- « ${prompt} »`).join("\n")}` : ""}`
     }
   }
