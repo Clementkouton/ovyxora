@@ -1,3 +1,5 @@
+"use server"
+
 import { prisma } from "@/lib/prisma"
 import { authorizeAction } from "@/lib/session"
 import { hasPermission, MODULE_METADATA, type MemberRole } from "@/lib/rbac-core"
