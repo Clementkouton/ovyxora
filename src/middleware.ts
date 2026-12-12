@@ -9,9 +9,13 @@ import { AUTH_COOKIE_NAME, verifySessionToken } from "@/lib/security/token"
  *  - les pages d'authentification redirigent vers l'espace de l'utilisateur
  *    déjà connecté ;
  *  - /onboarding et /business/* exigent une session BUSINESS_USER ;
- *  - /connect/* exige une session CONNECT_USER.
+ *  - /connect/* exige une session CONNECT_USER ;
+ *  - /admin et /support exigent une session valide (le contrôle fin du rôle
+ *    plateforme SUPER_ADMIN / SUPPORT_ADMIN est effectué dans le layout et
+ *    les actions serveur, qui interrogent la base — hors portée du middleware
+ *    Edge qui ne manipule que le JWT) ;
  * Les vérifications fines (appartenance, permissions, modules) restent dans
- * les pages et actions serveur via session.ts / rbac.ts.
+ * les pages et actions serveur via session.ts / rbac.ts / admin-session.ts.
  * ===========================================================================
  */
 
@@ -28,6 +32,16 @@ function isConnectRoute(pathname: string): boolean {
   return pathname === "/connect" || pathname.startsWith("/connect/")
 }
 
+/** Espace d'administration plateforme (SUPER_ADMIN / SUPPORT_ADMIN). */
+function isAdminRoute(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/")
+}
+
+/** Centre de support — ouvert à tout utilisateur connecté (Business ou Connect). */
+function isSupportRoute(pathname: string): boolean {
+  return pathname === "/support" || pathname.startsWith("/support/")
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value ?? null
@@ -39,8 +53,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(target, request.url))
   }
 
-  // 2. Zones protégées : session obligatoire.
-  const needsSession = isBusinessRoute(pathname) || isConnectRoute(pathname)
+  // 2. Zones protégées : session obligatoire (Business, Connect, Admin, Support).
+  const needsSession =
+    isBusinessRoute(pathname) ||
+    isConnectRoute(pathname) ||
+    isAdminRoute(pathname) ||
+    isSupportRoute(pathname)
   if (needsSession) {
     if (!session) {
       const loginUrl = new URL("/login", request.url)

@@ -29,6 +29,10 @@
 //   - Expense (workflow d'approbation, interdiction d'auto-validation) ;
 //   - Service / Booking (acomptes SasPay, rattachement établissement) ;
 //   - WorkflowAutomation, WorkflowLog (automatisations inter-modules).
+//
+// ÉTAPE 2 (mise à niveau incrémentale) — extensions 100 % additives :
+//   - Organization.status (suspension / réactivation d'un espace par la
+//     plateforme, traçables côté /admin — audit PLATFORM_ORG_SUSPENDED).
 // ===========================================================================
 
 generator client {
@@ -114,6 +118,9 @@ model Organization {
   // vérité de la formule souscrite est désormais la relation subscription)
   plan        String  @default("FREEMIUM")
   isPublic    Boolean @default(true)
+  // OrganizationStatus : ACTIVE | SUSPENDED (suspension de l'espace par la
+  // plateforme — les membres ne peuvent plus accéder à l'espace Business)
+  status      String  @default("ACTIVE")
   // JSON sérialisé : horaires d'ouverture par jour de la semaine
   businessHours String @default("{}")
   ownerId     String
@@ -143,6 +150,7 @@ model Organization {
   paymentTransactions PaymentTransaction[] @relation("PaymentTransactionOrganization")
 
   @@index([ownerId])
+  @@index([status])
 }
 
 model OrganizationMember {
