@@ -542,3 +542,74 @@ export const bookingStaffAssignSchema = z.object({
   // Vide = désaffectation du prestataire.
   staffId: z.string().trim().optional().or(z.literal("")),
 })
+
+// ---------------------------------------------------------------------------
+// OVYXORA AI — Automatisations intermodules (Étape 5 / cahier des charges 8.5)
+// ---------------------------------------------------------------------------
+
+export const automationTriggerValues = [
+  "NEW_CANDIDATE",
+  "INTERVIEW_SCHEDULED",
+  "CANDIDATE_HIRED",
+  "NEW_BOOKING",
+  "BOOKING_CONFIRMED",
+  "PAYMENT_CONFIRMED",
+  "INVOICE_OVERDUE",
+  "SERVICE_COMPLETED",
+  "MONTH_END",
+  "MANUAL",
+] as const
+
+export const automationActionTypeValues = [
+  "NOTIFY",
+  "CREATE_EMPLOYEE_DRAFT",
+  "BOOKING_INVITE_MESSAGE",
+  "REQUEST_DEPOSIT",
+  "PREPARE_REMINDER",
+  "PROPOSE_FINAL_INVOICE",
+  "PREPARE_MONTHLY_REPORT",
+] as const
+
+export const automationConditionSchema = z.object({
+  field: z.string().trim().min(1).max(40),
+  operator: z.enum(["equals", "not_equals", "contains", "greater_than", "less_than"]),
+  value: z.string().trim().min(1).max(120),
+})
+
+export const automationActionSchema = z.object({
+  type: z.enum(automationActionTypeValues),
+  params: z.record(z.string(), z.string().max(600)).default({}),
+  requiresConfirmation: z.boolean().default(false),
+})
+
+export const automationSaveSchema = z.object({
+  organizationId: z.string().min(1),
+  // Identifiant présent = mise à jour d'une automatisation existante.
+  id: z.string().min(1).optional().or(z.literal("")),
+  name: z.string().trim().min(3, "Le nom doit contenir au moins 3 caractères.").max(80),
+  description: z.string().trim().max(300).optional().or(z.literal("")),
+  trigger: z.enum(automationTriggerValues),
+  conditions: z.array(automationConditionSchema).max(5, "5 conditions maximum.").default([]),
+  actions: z
+    .array(automationActionSchema)
+    .min(1, "Ajoutez au moins une action.")
+    .max(6, "6 actions maximum."),
+  isActive: z.boolean().default(true),
+})
+
+export const automationToggleSchema = z.object({
+  organizationId: z.string().min(1),
+  automationId: z.string().min(1),
+})
+
+export const automationRunNowSchema = z.object({
+  organizationId: z.string().min(1),
+  automationId: z.string().min(1),
+})
+
+export const automationDecisionSchema = z.object({
+  organizationId: z.string().min(1),
+  logId: z.string().min(1),
+  // Motif du refus (optionnel pour l'approbation).
+  reason: z.string().trim().max(300).optional().or(z.literal("")),
+})
