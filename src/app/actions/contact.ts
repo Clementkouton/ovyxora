@@ -14,6 +14,7 @@ import {
   type ContactFieldErrors,
   type ContactSubject,
 } from "./contact-types"
+import { normalizeGmailCredential } from "@/lib/mail"
 
 /**
  * ===========================================================================
@@ -203,8 +204,10 @@ export async function sendContactMessageAction(
   const objetLibelle = CONTACT_SUBJECT_LABELS[donnees.subject as ContactSubject]
 
   // 5. Transporteur Gmail — mode dégradé si les variables sont absentes.
-  const gmailUser = process.env.GMAIL_USER
-  const gmailPassword = process.env.GMAIL_APP_PASSWORD
+  // Les identifiants sont normalisés (espaces/guillemets accidentels du
+  // collage) — même défense anti-535-5.7.8 que lib/mail.ts.
+  const gmailUser = normalizeGmailCredential(process.env.GMAIL_USER)
+  const gmailPassword = normalizeGmailCredential(process.env.GMAIL_APP_PASSWORD)
 
   const htmlNotification = buildEmailShell({
     titre: objetLibelle,
