@@ -351,6 +351,8 @@ export function generateInvoiceReminder(input: {
 
 export type CopilotIntent =
   | "GREETING"
+  | "BILAN"
+  | "PRIORITES"
   | "AGENDA"
   | "FINANCE"
   | "TALENT"
@@ -360,6 +362,26 @@ export type CopilotIntent =
   | "UNKNOWN"
 
 const INTENT_KEYWORDS: Array<{ intent: CopilotIntent; keywords: string[] }> = [
+  // Bilan et priorités (8.1) : placés en tête pour prévaloir sur AGENDA/FINANCE
+  // dont les mots-clés génériques (« semaine », « chiffre ») les recouvrent.
+  {
+    intent: "BILAN",
+    keywords: [
+      "bilan",
+      "bilan complet",
+      "performance",
+      "rapport de performance",
+      "vue d'ensemble",
+      "synthèse",
+      "synthese",
+      "état des lieux",
+      "etat des lieux",
+    ],
+  },
+  {
+    intent: "PRIORITES",
+    keywords: ["priorités", "priorites", "priorité", "priorite", "quoi faire", "sur quoi me concentrer"],
+  },
   { intent: "AGENDA", keywords: ["rendez-vous", "rdv", "agenda", "planning", "réservation", "reservation", "créneau", "creneau", "aujourd'hui", "demain", "semaine"] },
   { intent: "FINANCE", keywords: ["facture", "factures", "trésorerie", "tresorerie", "paiement", "encaissement", "dépense", "depense", "chiffre d'affaires", "chiffre", "impayé", "impaye", "retard", "cash", "devis", "client"] },
   { intent: "TALENT", keywords: ["candidat", "candidats", "candidature", "recrutement", "cv", "offre", "poste", "entretien", "talent"] },
@@ -387,6 +409,8 @@ export const COPILOT_QUICK_PROMPTS: Record<string, string[]> = {
     "Combien de rendez-vous sont prévus cette semaine ?",
     "Où en sont mes recrutements en cours ?",
     "Quels modules sont actifs dans mon organisation ?",
+    "Fais-moi un bilan complet de mon entreprise.",
+    "Quelles sont mes priorités cette semaine ?",
   ],
   ADMIN: [
     "Donne-moi l'état des factures en attente de paiement.",
