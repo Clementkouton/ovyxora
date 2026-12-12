@@ -10,6 +10,7 @@ import {
 } from "@/lib/rbac-core"
 import { AUDIT_ACTIONS, logAudit } from "@/lib/security/audit"
 import { canApproveExpense } from "@/lib/security/rbac"
+import { dispatchAutomationTrigger } from "@/lib/ai/automations"
 import {
   customerSchema,
   invoiceSchema,
@@ -364,7 +365,17 @@ export async function updateInvoiceStatusAction(
 
   const invoice = await prisma.invoice.findUnique({
     where: { id: parsed.data.invoiceId },
-    select: { id: true, number: true, status: true, organizationId: true },
+    select: {
+      id: true,
+      number: true,
+      status: true,
+      organizationId: true,
+      type: true,
+      total: true,
+      currency: true,
+      dueDate: true,
+      customer: { select: { name: true } },
+    },
   })
   if (!invoice || invoice.organizationId !== auth.organization.id) {
     return { error: "Document introuvable dans votre organisation." }
@@ -390,6 +401,22 @@ export async function updateInvoiceStatusAction(
     entityId: invoice.id,
     details: { number: invoice.number, from: invoice.status, to: parsed.data.status },
   })
+
+  // Automatisations intermodules (Étape 5) : déclencheur « Facture en retard ».
+  if (parsed.data.status === "OVERDUE" && invoice.type === "INVOICE") {
+    const dueDate = invoice.dueDate ? new Date(invoice.dueDate) : null
+    const daysLate = dueDate
+      ? Math.max(0, Math.floor((Date.now() - dueDate.getTime()) / (24 * 3600 * 1000)))
+      : 0
+    await dispatchAutomationTrigger(auth.organization.id, "INVOICE_OVERDUE", {
+      invoiceNumber: invoice.number,
+      customerName: invoice.customer?.name ?? "Client",
+      amount: invoice.total,
+      currency: invoice.currency,
+      dueDate: dueDate ? dueDate.toLocaleDateString("fr-FR") : "—",
+      daysLate,
+    })
+  }
 
   revalidatePath("/business/cashflow")
   revalidatePath("/business/dashboard")
@@ -538,6 +565,14 @@ export async function registerPaymentAction(
       currency: invoice.currency,
       method: parsed.data.paymentMethod,
     },
+  })
+
+  // Automatisations intermodules (Étape 5) : déclencheur « Paiement confirmé ».
+  await dispatchAutomationTrigger(auth.organization.id, "PAYMENT_CONFIRMED", {
+    invoiceNumber: invoice.number,
+    customerName: invoice.customer.name,
+    amount: invoice.total,
+    currency: invoice.currency,
   })
 
   revalidatePath("/business/cashflow")
