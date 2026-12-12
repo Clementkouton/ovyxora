@@ -6,15 +6,29 @@
 // sslmode=require. Aucune variante SQLite n'est supportée.
 //
 // Conventions de stockage conservées sans perte fonctionnelle :
-//   1. Les énumérations strictes (GlobalRole, MemberRole, ModuleType, etc.)
-//      restent stockées en String et validées côté application via les
-//      constantes TypeScript + Zod (voir src/lib/security/rbac.ts).
-//   2. Les champs multi-valeurs (skills, activeModules, items, etc.) restent
-//      en String sérialisée JSON manipulée via des helpers dédiés — ce choix
-//      garantit la compatibilité applicative immédiate ; une normalisation
-//      ultérieure vers les types natifs PostgreSQL (String[], @db.JsonB,
-//      enums Prisma) reste possible sans toucher aux modèles ni aux
-//      relations, tous les types utilisés étant natifs PostgreSQL.
+//   1. Les énumérations strictes (GlobalRole, MemberRole, ModuleType,
+//      PlatformRole, etc.) restent stockées en String et validées côté
+//      application via les constantes TypeScript + Zod (voir
+//      src/lib/rbac-core.ts et src/lib/security/rbac.ts).
+//   2. Les champs multi-valeurs (skills, activeModules, items, permissions,
+//      evaluatorIds, etc.) restent en String sérialisée JSON manipulée via
+//      des helpers dédiés — ce choix garantit la compatibilité applicative
+//      immédiate ; une normalisation ultérieure vers les types natifs
+//      PostgreSQL (String[], @db.JsonB, enums Prisma) reste possible sans
+//      toucher aux modèles ni aux relations, tous les types utilisés étant
+//      natifs PostgreSQL.
+//
+// ÉTAPE 1 (mise à niveau incrémentale) — extensions 100 % additives :
+//   - User.platformRole / User.status (administration plateforme) ;
+//   - Branch, CustomRole (multi-établissements & rôles personnalisés) ;
+//   - SubscriptionPlan, Subscription, PromoCode (facturation SaaS) ;
+//   - SupportTicket, TicketMessage (centre de support) ;
+//   - Interview (Talent AI : évaluateurs, grilles d'évaluation) ;
+//   - Invoice (avoirs CREDIT_NOTE, paiements partiels, récurrence) ;
+//   - PaymentRecord (encaissements caissier CashFlow AI) ;
+//   - Expense (workflow d'approbation, interdiction d'auto-validation) ;
+//   - Service / Booking (acomptes SasPay, rattachement établissement) ;
+//   - WorkflowAutomation, WorkflowLog (automatisations inter-modules).
 // ===========================================================================
 
 generator client {
@@ -39,6 +53,11 @@ model User {
   avatarUrl      String?
   // GlobalRole : BUSINESS_USER | CONNECT_USER
   globalRole     String    @default("CONNECT_USER")
+  // PlatformRole : USER | SUPPORT_ADMIN | SUPER_ADMIN (administration du SaaS,
+  // hors RBAC organisationnel — voir src/lib/security/rbac.ts)
+  platformRole   String    @default("USER")
+  // UserStatus : ACTIVE | SUSPENDED (suspension tracée côté plateforme)
+  status         String    @default("ACTIVE")
   emailVerified  Boolean   @default(false)
   otpCode        String?
   otpExpiresAt   DateTime?
@@ -51,16 +70,24 @@ model User {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  ownedOrganizations Organization[]       @relation("OrganizationOwner")
-  memberships        OrganizationMember[]
-  applications       Application[]        @relation("ApplicationCandidate")
-  customerProfile    Customer[]           @relation("CustomerUser")
-  clientBookings     Booking[]            @relation("BookingClient")
-  staffBookings      Booking[]            @relation("BookingStaff")
-  recordedExpenses   Expense[]
-  notifications      Notification[]
-  auditLogs          AuditLog[]
-  chatConversations  ChatConversation[]   @relation("ChatConversationUser")
+  ownedOrganizations  Organization[]       @relation("OrganizationOwner")
+  memberships         OrganizationMember[]
+  applications        Application[]        @relation("ApplicationCandidate")
+  customerProfile     Customer[]           @relation("CustomerUser")
+  clientBookings      Booking[]            @relation("BookingClient")
+  staffBookings       Booking[]            @relation("BookingStaff")
+  recordedExpenses    Expense[]            @relation("ExpenseRecorder")
+  submittedExpenses   Expense[]            @relation("ExpenseSubmitter")
+  approvedExpenses    Expense[]            @relation("ExpenseApprover")
+  cashierPaymentRecords PaymentRecord[]    @relation("PaymentRecordCashier")
+  supportTickets      SupportTicket[]      @relation("SupportTicketUser")
+  assignedSupportTickets SupportTicket[]   @relation("SupportTicketAssignee")
+  ticketMessages      TicketMessage[]      @relation("TicketMessageAuthor")
+  createdInterviews   Interview[]          @relation("InterviewCreator")
+  createdAutomations  WorkflowAutomation[] @relation("WorkflowAutomationCreator")
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+  chatConversations   ChatConversation[]   @relation("ChatConversationUser")
   paymentTransactions PaymentTransaction[] @relation("PaymentTransactionUser")
 }
 
@@ -83,7 +110,8 @@ model Organization {
   logoUrl     String?
   // JSON sérialisé : ModuleType[] actifs (TALENT_AI | CASHFLOW_AI | BOOKLY_PRO | OVYXORA_AI)
   activeModules String @default("[]")
-  // PlanType : FREEMIUM | PRO | ENTERPRISE
+  // PlanType : FREEMIUM | PRO | ENTERPRISE (affichage hérité ; la source de
+  // vérité de la formule souscrite est désormais la relation subscription)
   plan        String  @default("FREEMIUM")
   isPublic    Boolean @default(true)
   // JSON sérialisé : horaires d'ouverture par jour de la semaine
@@ -95,13 +123,20 @@ model Organization {
   owner         User                 @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   members       OrganizationMember[]
   invitations   Invitation[]
+  branches      Branch[]
+  customRoles   CustomRole[]
+  subscription  Subscription?        @relation("OrganizationSubscription")
   jobOffers     JobOffer[]
   applications  Application[]
+  interviews    Interview[]
   customers     Customer[]
   invoices      Invoice[]
   expenses      Expense[]
+  paymentRecords PaymentRecord[]
   services      Service[]
   bookings      Booking[]
+  supportTickets SupportTicket[]
+  workflowAutomations WorkflowAutomation[]
   notifications Notification[]
   auditLogs     AuditLog[]
   chatConversations ChatConversation[] @relation("ChatConversationOrganization")
@@ -116,6 +151,10 @@ model OrganizationMember {
   organizationId String
   // MemberRole : OWNER | ADMIN | HR_MANAGER | FINANCE_MANAGER | ACCOUNTANT | SALES | PLANNING_MANAGER | STAFF
   role           String   @default("STAFF")
+  // Rôle personnalisé optionnel : permissions granulaires "ressource:action"
+  customRoleId   String?
+  // Établissement d'affectation optionnel (multi-agences)
+  branchId       String?
   jobTitle       String?
   isActive       Boolean  @default(true)
   invitedBy      String?
@@ -123,10 +162,14 @@ model OrganizationMember {
 
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customRole   CustomRole?  @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
+  branch       Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
 
   @@unique([userId, organizationId])
   @@index([organizationId])
   @@index([userId])
+  @@index([customRoleId])
+  @@index([branchId])
 }
 
 model Invitation {
@@ -135,6 +178,8 @@ model Invitation {
   organizationId String
   // MemberRole : OWNER | ADMIN | HR_MANAGER | FINANCE_MANAGER | ACCOUNTANT | SALES | PLANNING_MANAGER | STAFF
   role           String   @default("STAFF")
+  // Preset de rôle personnalisé proposé à l'acceptation (id GRANULAR_PRESETS)
+  presetId       String?
   token          String   @unique
   expiresAt      DateTime
   accepted       Boolean  @default(false)
@@ -144,6 +189,185 @@ model Invitation {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
+}
+
+// ---------------------------------------------------------------------------
+// Multi-établissements — agences, salons, cabinets (Étape 1)
+// ---------------------------------------------------------------------------
+
+model Branch {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  address        String?
+  city           String?
+  phone          String?
+  email          String?
+  // JSON sérialisé : horaires d'ouverture propres à l'établissement
+  openingHours   String   @default("{}")
+  // Établissement principal de l'organisation (un seul par organisation)
+  isMain         Boolean  @default(false)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members      OrganizationMember[]
+  services     Service[]
+  bookings     Booking[]
+
+  @@index([organizationId])
+  @@index([isActive])
+}
+
+// ---------------------------------------------------------------------------
+// Rôles personnalisés — permissions granulaires "ressource:action" (Étape 1)
+// ---------------------------------------------------------------------------
+
+model CustomRole {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  description    String?
+  // JSON sérialisé : string[] au format "ressource:action" (ex. "invoices:approve")
+  // Validés par sanitizeGranularPermissions() — src/lib/rbac-core.ts
+  permissions    String   @default("[]")
+  // true = profil prédéfini issu de GRANULAR_PRESETS (non supprimable)
+  isSystem       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members      OrganizationMember[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+// ---------------------------------------------------------------------------
+// Facturation SaaS — formules, abonnements, codes promo (Étape 1)
+// ---------------------------------------------------------------------------
+
+model SubscriptionPlan {
+  id           String   @id @default(cuid())
+  // PlanCode : FREE | STARTER | BUSINESS | GROWTH
+  code         String   @unique
+  name         String
+  description  String?
+  // Prix mensuels par devise (0 = formule gratuite)
+  priceFcfa    Float    @default(0)
+  priceEur     Float    @default(0)
+  priceUsd     Float    @default(0)
+  // Remise appliquée à la période annuelle (en pourcentage)
+  annualDiscountPercent Int @default(20)
+  // Quotas et limites de la formule
+  aiCreditsQuota Int    @default(100)
+  maxMembers   Int      @default(5)
+  maxBranches  Int      @default(1)
+  storageGb    Int      @default(5)
+  // JSON sérialisé : string[] des fonctionnalités mises en avant
+  features     String   @default("[]")
+  trialDays    Int      @default(0)
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  subscriptions Subscription[]
+
+  @@index([isActive])
+}
+
+model Subscription {
+  id             String   @id @default(cuid())
+  organizationId String
+  planId         String
+  // SubscriptionStatus : TRIALING | ACTIVE | PAST_DUE | CANCELLED | EXPIRED
+  status         String   @default("ACTIVE")
+  // MONTHLY | ANNUAL
+  billingPeriod  String   @default("MONTHLY")
+  promoCodeId    String?
+  currentPeriodStart DateTime @default(now())
+  currentPeriodEnd   DateTime?
+  cancelAtPeriodEnd  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation("OrganizationSubscription", fields: [organizationId], references: [id], onDelete: Cascade)
+  plan         SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  promoCode    PromoCode?   @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId])
+  @@index([planId])
+  @@index([status])
+}
+
+model PromoCode {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  // PromoCodeType : PERCENT | FIXED
+  type      String    @default("PERCENT")
+  value     Float
+  currency  String    @default("FCFA")
+  maxUses   Int?
+  usedCount Int       @default(0)
+  expiresAt DateTime?
+  // JSON sérialisé : string[] des codes de formules éligibles (vide = toutes)
+  planCodes String    @default("[]")
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+
+  subscriptions Subscription[]
+
+  @@index([isActive])
+}
+
+// ---------------------------------------------------------------------------
+// Centre de support OVYXORA — tickets & messages (Étape 1)
+// ---------------------------------------------------------------------------
+
+model SupportTicket {
+  id             String   @id @default(cuid())
+  // Optionnel : ticket ouvert depuis l'espace Connect (sans organisation)
+  organizationId String?
+  userId         String
+  subject        String
+  // TicketCategory : TECHNICAL | BILLING | ACCOUNT | FEATURE | OTHER
+  category       String   @default("TECHNICAL")
+  // TicketPriority : LOW | MEDIUM | HIGH | URGENT
+  priority       String   @default("MEDIUM")
+  // TicketStatus : OPEN | IN_PROGRESS | WAITING_CUSTOMER | RESOLVED | CLOSED
+  status         String   @default("OPEN")
+  assignedToId   String?
+  resolvedAt     DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  creator      User          @relation("SupportTicketUser", fields: [userId], references: [id], onDelete: Cascade)
+  assignee     User?         @relation("SupportTicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages     TicketMessage[]
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([assignedToId])
+  @@index([status])
+}
+
+model TicketMessage {
+  id             String   @id @default(cuid())
+  ticketId       String
+  authorId       String?
+  content        String   @db.Text
+  // Note interne réservée à l'équipe support (non visible du client)
+  isInternalNote Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User?         @relation("TicketMessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@index([authorId])
 }
 
 // ---------------------------------------------------------------------------
@@ -197,10 +421,47 @@ model Application {
   jobOffer     JobOffer     @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   candidate    User         @relation("ApplicationCandidate", fields: [candidateId], references: [id], onDelete: Cascade)
+  interviews   Interview[]
 
   @@index([organizationId])
   @@index([jobOfferId])
   @@index([candidateId])
+  @@index([status])
+}
+
+// Entretiens structurés : format présentiel/visio, évaluateurs multiples,
+// grille d'évaluation et compte rendu (Étape 1).
+model Interview {
+  id             String   @id @default(cuid())
+  organizationId String
+  applicationId  String
+  scheduledAt    DateTime
+  // InterviewFormat : PRESENTIEL | VISIO
+  format         String   @default("VISIO")
+  // Adresse pour un entretien présentiel
+  location       String?
+  // Lien de visioconférence pour un entretien à distance
+  meetingLink    String?
+  // InterviewStatus : SCHEDULED | COMPLETED | CANCELLED | RESCHEDULED
+  status         String   @default("SCHEDULED")
+  // JSON sérialisé : string[] des identifiants User évaluateurs
+  evaluatorIds   String   @default("[]")
+  // JSON sérialisé : [{ label, noteMax, note?, commentaire? }] — grille d'évaluation
+  evaluationGrid String   @default("[]")
+  // Score global sur 100 une fois l'entretien évalué
+  scoreOverall   Int?
+  notes          String?
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy   User?       @relation("InterviewCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([applicationId])
+  @@index([scheduledAt])
   @@index([status])
 }
 
@@ -233,11 +494,11 @@ model Invoice {
   id             String    @id @default(cuid())
   organizationId String
   customerId     String
-  // Numérotation séquentielle par organisation : DEV-2026-0001 | FAC-2026-0001
+  // Numérotation séquentielle par organisation : DEV-2026-0001 | FAC-2026-0001 | AVO-2026-0001
   number         String
-  // InvoiceType : QUOTE | INVOICE
+  // InvoiceType : QUOTE | INVOICE | CREDIT_NOTE (avoir)
   type           String    @default("INVOICE")
-  // InvoiceStatus : DRAFT | SENT | PAID | OVERDUE | CANCELLED
+  // InvoiceStatus : DRAFT | SENT | PARTIAL | PAID | OVERDUE | CANCELLED
   status         String    @default("DRAFT")
   // JSON sérialisé : [{ description, quantity, unitPrice, taxRate }]
   items          String    @default("[]")
@@ -245,23 +506,33 @@ model Invoice {
   taxTotal       Float     @default(0)
   discount       Float     @default(0)
   total          Float     @default(0)
+  // Montant déjà encaissé (paiements partiels, syncro PaymentRecord confirmés)
+  paidAmount     Float     @default(0)
   currency       String    @default("FCFA")
   dueDate        DateTime?
   paidAt         DateTime?
-  // PaymentMethod : CASH | BANK_TRANSFER | CARD | MOBILE_MONEY
+  // PaymentMethod : CASH | BANK_TRANSFER | CARD | MOBILE_MONEY | SASPAY
   paymentMethod  String?
+  // Récurrence : NONE | MONTHLY | QUARTERLY | YEARLY
+  recurring      String    @default("NONE")
+  // Avoir rattaché à la facture d'origine (auto-relation)
+  parentInvoiceId String?
   notes          String?
   createdAt      DateTime  @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   customer     Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
   booking      Booking?
+  parentInvoice Invoice?    @relation("InvoiceCreditNote", fields: [parentInvoiceId], references: [id], onDelete: SetNull)
+  creditNotes  Invoice[]    @relation("InvoiceCreditNote")
+  paymentRecords PaymentRecord[] @relation("PaymentRecordInvoice")
   paymentTransactions PaymentTransaction[] @relation("PaymentTransactionInvoice")
 
   @@unique([organizationId, number])
   @@index([organizationId])
   @@index([customerId])
   @@index([status])
+  @@index([parentInvoiceId])
 }
 
 model Expense {
@@ -274,12 +545,58 @@ model Expense {
   date           DateTime @default(now())
   receiptUrl     String?
   recordedById   String
+  // Workflow d'approbation — ExpenseApprovalStatus : PENDING | APPROVED | REJECTED
+  // Règle OVYXORA : interdiction stricte d'auto-validation (assertExpenseApproval)
+  approvalStatus String   @default("PENDING")
+  submittedById  String?
+  approvedById   String?
+  approvalNote   String?
+  submittedAt    DateTime?
+  approvedAt     DateTime?
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  recordedBy   User         @relation(fields: [recordedById], references: [id], onDelete: Cascade)
+  recordedBy   User         @relation("ExpenseRecorder", fields: [recordedById], references: [id], onDelete: Cascade)
+  submittedBy  User?        @relation("ExpenseSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  approvedBy   User?        @relation("ExpenseApprover", fields: [approvedById], references: [id], onDelete: SetNull)
 
   @@index([organizationId])
+  @@index([approvalStatus])
+  @@index([recordedById])
+}
+
+// Encaissements terrain : chaque règlement est enregistré par un caissier avec
+// mode de règlement et référence (Étape 1).
+model PaymentRecord {
+  id             String   @id @default(cuid())
+  organizationId String
+  invoiceId      String?
+  bookingId      String?
+  // Caissier / agent d'encaissement (conservé pour l'historique d'encaissement)
+  cashierId      String
+  amount         Float
+  currency       String   @default("FCFA")
+  // PaymentRecordMethod : CASH | BANK_TRANSFER | CARD | MOBILE_MONEY | SASPAY
+  method         String   @default("CASH")
+  // Référence de transaction externe (Mobile Money, chèque, SasPay…)
+  reference      String?
+  receiptNumber  String?
+  // PaymentRecordStatus : PENDING | CONFIRMED | CANCELLED
+  status         String   @default("CONFIRMED")
+  notes          String?
+  paidAt         DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      Invoice?     @relation("PaymentRecordInvoice", fields: [invoiceId], references: [id], onDelete: SetNull)
+  booking      Booking?     @relation("PaymentRecordBooking", fields: [bookingId], references: [id], onDelete: SetNull)
+  cashier      User         @relation("PaymentRecordCashier", fields: [cashierId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([cashierId])
+  @@index([invoiceId])
+  @@index([status])
+  @@index([paidAt])
 }
 
 // ---------------------------------------------------------------------------
@@ -289,26 +606,33 @@ model Expense {
 model Service {
   id              String   @id @default(cuid())
   organizationId  String
+  branchId        String?
   title           String
   description     String?
   category        String?
   durationMinutes Int      @default(30)
   price           Float    @default(0)
   currency        String   @default("FCFA")
+  // Acompte requis à la réservation (règlement SasPay)
+  depositRequired Boolean  @default(false)
+  depositAmount   Float    @default(0)
   isActive        Boolean  @default(true)
   // JSON sérialisé : string[] des identifiants User (prestataires assignés)
   assignedStaffIds String  @default("[]")
   createdAt       DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
   bookings     Booking[]
 
   @@index([organizationId])
+  @@index([branchId])
 }
 
 model Booking {
   id              String   @id @default(cuid())
   organizationId  String
+  branchId        String?
   serviceId       String
   clientId        String
   staffId         String?
@@ -316,6 +640,10 @@ model Booking {
   endTime         DateTime
   // BookingStatus : PENDING | CONFIRMED | COMPLETED | CANCELLED
   status          String   @default("PENDING")
+  // Acompte demandé et payé (règlement SasPay avant confirmation)
+  depositRequired Boolean  @default(false)
+  depositPaid     Boolean  @default(false)
+  depositAmount   Float    @default(0)
   clientNotes     String?
   // Pont automatique CashFlow AI : facture générée à la confirmation
   invoiceId       String?  @unique
@@ -324,17 +652,71 @@ model Booking {
   createdAt       DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
   service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   client       User         @relation("BookingClient", fields: [clientId], references: [id], onDelete: Cascade)
   staff        User?        @relation("BookingStaff", fields: [staffId], references: [id], onDelete: SetNull)
   invoice      Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  paymentRecords PaymentRecord[] @relation("PaymentRecordBooking")
   paymentTransactions PaymentTransaction[] @relation("PaymentTransactionBooking")
 
   @@index([organizationId])
+  @@index([branchId])
   @@index([serviceId])
   @@index([clientId])
   @@index([status])
   @@index([startTime])
+}
+
+// ---------------------------------------------------------------------------
+// Automatisations inter-modules (OVYXORA AI) — Étape 1
+// ---------------------------------------------------------------------------
+// Scénarios : déclencheur + conditions + actions, sous permissions RBAC et
+// avec validations humaines pour les actions sensibles (finance, RH, légal).
+
+model WorkflowAutomation {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  description    String?
+  // AutomationTrigger : NEW_CANDIDATE | INTERVIEW_SCHEDULED | CANDIDATE_HIRED |
+  // NEW_BOOKING | BOOKING_CONFIRMED | PAYMENT_CONFIRMED | INVOICE_OVERDUE |
+  // SERVICE_COMPLETED | MONTH_END | MANUAL
+  trigger        String
+  // JSON sérialisé : { field, operator, value }[] — conditions d'exécution
+  conditions     String   @default("{}")
+  // JSON sérialisé : [{ type, params, requiresConfirmation }] — actions ordonnées
+  actions        String   @default("[]")
+  isActive       Boolean  @default(true)
+  lastRunAt      DateTime?
+  runCount       Int      @default(0)
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation("WorkflowAutomationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  logs         WorkflowLog[]
+
+  @@index([organizationId])
+  @@index([trigger])
+  @@index([isActive])
+}
+
+model WorkflowLog {
+  id           String   @id @default(cuid())
+  automationId String
+  // WorkflowLogStatus : SUCCESS | FAILED | SKIPPED
+  status       String   @default("SUCCESS")
+  // JSON sérialisé : contexte d'exécution
+  input        String   @default("{}")
+  output       String   @default("{}")
+  error        String?
+  createdAt    DateTime @default(now())
+
+  automation WorkflowAutomation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@index([automationId, createdAt])
 }
 
 // ---------------------------------------------------------------------------
@@ -368,7 +750,7 @@ model AuditLog {
   action         String
   entityType     String?
   entityId       String?
-  // JSON sérialisé : contexte détaillé de l'action
+  // JSON sérialisé : contexte détaillé de l'action (justifications incluses)
   details        String   @default("{}")
   ipAddress      String?
   createdAt      DateTime @default(now())
