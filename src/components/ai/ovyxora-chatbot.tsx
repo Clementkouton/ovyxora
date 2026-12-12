@@ -327,7 +327,6 @@ export function OvyxoraChatbot() {
     setInput("")
     setLoading(true)
     setError(null)
-
     try {
       const response = await fetch("/api/ai/assistant", {
         method: "POST",
