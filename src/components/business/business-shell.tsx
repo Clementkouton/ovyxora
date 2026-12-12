@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Users,
   UsersRound,
+  Workflow,
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Avatar } from "@/components/ui/avatar"
@@ -71,6 +72,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/business/cashflow", label: "CashFlow AI", icon: Receipt, module: "CASHFLOW_AI" },
   { href: "/business/bookly", label: "BooklyPro", icon: CalendarCheck, module: "BOOKLY_PRO" },
   { href: "/business/copilote", label: "Copilote", icon: MessageCircle, module: "OVYXORA_AI" },
+  { href: "/business/automations", label: "Automatisations", icon: Workflow, module: "OVYXORA_AI" },
   { href: "/business/equipe", label: "Équipe", icon: Users },
   { href: "/business/branches", label: "Établissements", icon: Building2, gate: "branches" },
   { href: "/business/settings", label: "Paramètres", icon: Settings },
