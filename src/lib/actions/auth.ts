@@ -233,7 +233,13 @@ export async function verifyOtpAction(
     return { error: `Trop de tentatives de vérification. Réessayez dans ${Math.ceil((rate.retryAfterSeconds ?? 60) / 60)} minute(s).` }
   }
 
-  const user = await prisma.user.findUnique({ where: { email } })
+  // Select explicite : ne charge que les champs utiles (robuste aux
+  // migrations incrémentales — une colonne absente côté base ne peut pas
+  // faire échouer la vérification OTP).
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, email: true, globalRole: true, emailVerified: true, otpCode: true, otpExpiresAt: true },
+  })
   if (!user) {
     return { error: "Aucun compte n'est associé à cette adresse e-mail." }
   }
