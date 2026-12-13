@@ -613,3 +613,45 @@ export const automationDecisionSchema = z.object({
   // Motif du refus (optionnel pour l'approbation).
   reason: z.string().trim().max(300).optional().or(z.literal("")),
 })
+
+// ---------------------------------------------------------------------------
+// Espace Connect — profil & compte client (Étape 6)
+// ---------------------------------------------------------------------------
+
+export const connectProfileSchema = z.object({
+  name: z.string().trim().min(2, "Le nom complet est requis (2 caractères minimum).").max(80),
+  phone: z
+    .string()
+    .trim()
+    .max(30, "Le téléphone ne peut pas dépasser 30 caractères.")
+    .optional()
+    .or(z.literal("")),
+})
+export type ConnectProfileInput = z.infer<typeof connectProfileSchema>
+
+export const connectPasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Votre mot de passe actuel est requis."),
+    newPassword: passwordSchema,
+    confirmPassword: z.string().min(1, "Veuillez confirmer le nouveau mot de passe."),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Les deux mots de passe ne correspondent pas.",
+    path: ["confirmPassword"],
+  })
+export type ConnectPasswordInput = z.infer<typeof connectPasswordSchema>
+
+export const connectSkillsSchema = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1, "Les compétences vides ne sont pas autorisées.")
+      .max(40, "Chaque compétence ne peut pas dépasser 40 caractères.")
+  )
+  .max(30, "Vous pouvez renseigner au maximum 30 compétences.")
+
+export const communicationPrefsSchema = z.object({
+  booking: z.boolean(),
+  application: z.boolean(),
+})
