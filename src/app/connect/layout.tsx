@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { LogOut } from "lucide-react"
+import { CalendarCheck, FileText, LogOut, UserRound } from "lucide-react"
 import { requireUser } from "@/lib/session"
 import { Avatar } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -56,6 +56,31 @@ export default async function ConnectLayout({ children }: { children: ReactNode 
               <p className="px-4 pb-2 pt-2 text-xs text-muted-foreground">
                 Candidatures, rendez-vous et profil à partir d&apos;ici.
               </p>
+              <MenuSeparator />
+              <Link
+                href="/connect"
+                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm transition-colors hover:bg-muted"
+              >
+                <CalendarCheck className="size-4 text-muted-foreground" /> Accueil de mon espace
+              </Link>
+              <Link
+                href="/connect/candidatures"
+                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm transition-colors hover:bg-muted"
+              >
+                <FileText className="size-4 text-muted-foreground" /> Mes candidatures
+              </Link>
+              <Link
+                href="/connect/rendez-vous"
+                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm transition-colors hover:bg-muted"
+              >
+                <CalendarCheck className="size-4 text-muted-foreground" /> Mes rendez-vous
+              </Link>
+              <Link
+                href="/connect/profil"
+                className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm transition-colors hover:bg-muted"
+              >
+                <UserRound className="size-4 text-muted-foreground" /> Mon profil
+              </Link>
               <MenuSeparator />
               <form action={logoutAction}>
                 <button

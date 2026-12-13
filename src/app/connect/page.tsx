@@ -106,9 +106,9 @@ export default async function ConnectDashboardPage() {
             </div>
           </div>
           <Button asChild size="sm" variant="outline" className="gap-1.5">
-            <Link href="/emplois">
-              <Briefcase className="size-3.5" />
-              Voir les offres
+            <Link href="/connect/candidatures">
+              <FileText className="size-3.5" />
+              Toutes mes candidatures
             </Link>
           </Button>
         </CardHeader>
@@ -171,6 +171,12 @@ export default async function ConnectDashboardPage() {
               </CardDescription>
             </div>
           </div>
+          <Button asChild size="sm" variant="outline" className="gap-1.5">
+            <Link href="/connect/rendez-vous">
+              <CalendarCheck className="size-3.5" />
+              Gérer mes rendez-vous
+            </Link>
+          </Button>
         </CardHeader>
         <CardContent>
           {upcomingBookings.length === 0 ? (
