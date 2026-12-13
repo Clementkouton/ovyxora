@@ -37,6 +37,7 @@ import { Select } from "@/components/ui/select"
 import { Tabs } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { SaspayCheckoutButton } from "@/components/payments/saspay-checkout-button"
+import { BooklyAiPanel } from "@/app/business/bookly/bookly-ai-panel"
 
 /**
  * OVYXORA — Interface client BooklyPro : prestations, agenda avec cycle de vie
@@ -316,6 +317,7 @@ export function BooklyView({
               { value: "agenda", label: `Agenda (${upcoming.length})` },
               { value: "services", label: `Prestations (${services.length})` },
               { value: "stats", label: "Statistiques" },
+              { value: "assistant", label: "Assistant IA" },
             ]}
           />
           <Button
@@ -718,6 +720,17 @@ export function BooklyView({
             </Card>
           </div>
         </div>
+      ) : null}
+
+      {/* Assistant IA de réservation (Étape 5 — cahier des charges §8.4) */}
+      {tab === "assistant" ? (
+        <BooklyAiPanel
+          organizationId={organizationId}
+          canManageAll={canManageAll}
+          services={services}
+          members={members}
+          upcoming={upcoming}
+        />
       ) : null}
 
       {/* Historique */}
