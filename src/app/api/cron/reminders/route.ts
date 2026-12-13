@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { jsonOk, jsonError } from "@/lib/api"
 import { sendBookingReminderEmail } from "@/lib/mail"
+import { getCommunicationPrefs } from "@/lib/connect-prefs"
 import { dispatchAutomationTrigger, runDueMonthEndAutomations } from "@/lib/ai/automations"
 
 /**
@@ -17,6 +18,8 @@ import { dispatchAutomationTrigger, runDueMonthEndAutomations } from "@/lib/ai/a
  *   4. automatisations « Fin de mois » OVYXORA AI — rapport d'activité,
  *      exécuté le dernier jour du mois (un passage par mois civil).
  * Chaque envoi est journalisé dans MailLog par le transporteur Nodemailer.
+ * Les rappels respectent les préférences de communication du client (Étape 6) :
+ * un client ayant désactivé les e-mails de rendez-vous n'est jamais relancé.
  * ===========================================================================
  */
 
@@ -43,7 +46,7 @@ export async function GET(request: NextRequest) {
     },
     include: {
       service: { select: { title: true } },
-      client: { select: { email: true, name: true } },
+      client: { select: { id: true, email: true, name: true } },
       organization: { select: { name: true } },
     },
     take: BATCH_LIMIT,
@@ -51,6 +54,10 @@ export async function GET(request: NextRequest) {
 
   let reminder24hCount = 0
   for (const booking of bookings24h) {
+    // Préférences de communication (Étape 6) : rappels 24 h désactivables.
+    if (!(await getCommunicationPrefs(booking.client.id)).booking) {
+      continue
+    }
     const delivery = await sendBookingReminderEmail(
       booking.client.email,
       booking.client.name,
@@ -78,7 +85,7 @@ export async function GET(request: NextRequest) {
     },
     include: {
       service: { select: { title: true } },
-      client: { select: { email: true, name: true } },
+      client: { select: { id: true, email: true, name: true } },
       organization: { select: { name: true } },
     },
     take: BATCH_LIMIT,
@@ -86,6 +93,10 @@ export async function GET(request: NextRequest) {
 
   let reminder1hCount = 0
   for (const booking of bookings1h) {
+    // Préférences de communication (Étape 6) : rappels 1 h désactivables.
+    if (!(await getCommunicationPrefs(booking.client.id)).booking) {
+      continue
+    }
     const delivery = await sendBookingReminderEmail(
       booking.client.email,
       booking.client.name,

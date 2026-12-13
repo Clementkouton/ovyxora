@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import { sendBookingConfirmationEmail } from "@/lib/mail"
+import { getCommunicationPrefs } from "@/lib/connect-prefs"
 import { formatSequentialNumber } from "@/lib/format"
 
 /**
@@ -9,7 +10,9 @@ import { formatSequentialNumber } from "@/lib/format"
  * À la confirmation d'une réservation :
  *   1. le client est créé dans Customer s'il n'existe pas (par e-mail) ;
  *   2. une facture Invoice est générée et liée au booking (invoiceId) ;
- *   3. l'e-mail de confirmation Gmail est envoyé ;
+ *   3. l'e-mail de confirmation Gmail est envoyé — sauf si le client a
+ *      désactivé les communications de rendez-vous dans ses préférences
+ *      (Étape 6) ;
  *   4. les rappels 24 h / 1 h seront traités par /api/cron/reminders.
  * ===========================================================================
  */
@@ -84,15 +87,19 @@ export async function runCashflowBridge(bookingId: string): Promise<string> {
     invoiceMessage = `Facture ${number} générée dans CashFlow AI.`
   }
 
-  // 3. E-mail de confirmation Gmail (simulé si Gmail non configuré).
-  const delivery = await sendBookingConfirmationEmail(
-    booking.client.email,
-    booking.client.name,
-    booking.organization.name,
-    booking.service.title,
-    booking.startTime,
-    booking.staff?.name ?? undefined
-  )
+  // 3. E-mail de confirmation Gmail (simulé si Gmail non configuré) —
+  //    respecte les préférences de communication du client (Étape 6).
+  const clientAllowsBookingEmails = (await getCommunicationPrefs(booking.client.id)).booking
+  const delivery = clientAllowsBookingEmails
+    ? await sendBookingConfirmationEmail(
+        booking.client.email,
+        booking.client.name,
+        booking.organization.name,
+        booking.service.title,
+        booking.startTime,
+        booking.staff?.name ?? undefined
+      )
+    : { status: "SKIPPED" as const }
 
   // 4. Notification client.
   await prisma.notification.create({
@@ -109,6 +116,8 @@ export async function runCashflowBridge(bookingId: string): Promise<string> {
   const emailMessage =
     delivery.status === "SENT"
       ? "E-mail de confirmation envoyé via Gmail."
-      : "E-mail de confirmation simulé (Gmail non configuré) — contenu journalisé."
+      : delivery.status === "SKIPPED"
+        ? "E-mail de confirmation non envoyé : désactivé par les préférences du client."
+        : "E-mail de confirmation simulé (Gmail non configuré) — contenu journalisé."
   return `${invoiceMessage} ${emailMessage}`.trim()
 }
