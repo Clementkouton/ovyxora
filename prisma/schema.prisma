@@ -71,6 +71,9 @@ model User {
   cvUrl          String?
   // JSON sérialisé : string[] des compétences du candidat
   skills         String    @default("[]")
+  // Préférences de communication (Étape 6) : JSON sérialisé { booking, application }.
+  // null = toutes les communications activées (comportement historique).
+  notificationPrefs String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -323,7 +326,7 @@ model PromoCode {
   // JSON sérialisé : string[] des codes de formules éligibles (vide = toutes)
   planCodes String    @default("[]")
   isActive  Boolean   @default(true)
-  createdAt DateTime  @default(now())
+  createdAt DateTime @default(now())
 
   subscriptions Subscription[]
 
