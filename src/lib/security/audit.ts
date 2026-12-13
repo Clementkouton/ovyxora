@@ -101,6 +101,14 @@ export const AUDIT_ACTIONS = {
   AI_CONFLICT_SCAN: 'AI_CONFLICT_SCAN',
   AI_CONFIRMATION_DRAFTED: 'AI_CONFIRMATION_DRAFTED',
   AI_OCCUPANCY_REPORT: 'AI_OCCUPANCY_REPORT',
+  // Espace Connect — profil & compte client (Étape 6)
+  PROFILE_UPDATED: 'PROFILE_UPDATED',
+  CV_UPDATED: 'CV_UPDATED',
+  SKILLS_UPDATED: 'SKILLS_UPDATED',
+  AVATAR_UPDATED: 'AVATAR_UPDATED',
+  AUTH_PASSWORD_CHANGED: 'AUTH_PASSWORD_CHANGED',
+  COMMUNICATION_PREFERENCES_UPDATED: 'COMMUNICATION_PREFERENCES_UPDATED',
+  BOOKING_CLIENT_CANCELLED: 'BOOKING_CLIENT_CANCELLED',
 } as const
 
 /**
@@ -122,7 +130,7 @@ export async function logAudit(input: AuditLogInput): Promise<void> {
       },
     })
   } catch (error) {
-    console.error('[OVYXORA AUDIT] Échec de journalisation de l\'action :', input.action, error)
+    console.error("[OVYXORA AUDIT] Échec de journalisation de l'action :", input.action, error)
   }
 }
 

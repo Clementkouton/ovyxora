@@ -11,12 +11,13 @@ import { randomUUID } from "node:crypto"
  * ===========================================================================
  */
 
-export const UPLOAD_BUCKETS = ["cv", "receipts", "logos"] as const
+export const UPLOAD_BUCKETS = ["cv", "receipts", "logos", "avatars"] as const
 export type UploadBucket = (typeof UPLOAD_BUCKETS)[number]
 
 export const MAX_CV_SIZE_BYTES = 5 * 1024 * 1024 // 5 Mo
 export const MAX_LOGO_SIZE_BYTES = 2 * 1024 * 1024 // 2 Mo
 export const MAX_RECEIPT_SIZE_BYTES = 5 * 1024 * 1024 // 5 Mo
+export const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024 // 2 Mo (Étape 6 : photo de profil Connect)
 
 function resolveBucketRoot(bucket: UploadBucket): string {
   const root = path.join(process.cwd(), ".uploads", bucket)

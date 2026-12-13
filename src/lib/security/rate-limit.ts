@@ -25,6 +25,8 @@ export const RATE_LIMITS = {
   REGISTER: { limit: 10, windowMs: 60 * 60 * 1000 },
   /** Réinitialisation de mot de passe : max 5 demandes par heure. */
   PASSWORD_RESET: { limit: 5, windowMs: 60 * 60 * 1000 },
+  /** Changement de mot de passe depuis l'espace connecté (Étape 6) : max 5 par heure. */
+  PASSWORD_CHANGE: { limit: 5, windowMs: 60 * 60 * 1000 },
   /** Appels IA (copilote OVYXORA AI, génération de contenu) : max 30 par 5 minutes. */
   AI_CALLS: { limit: 30, windowMs: 5 * 60 * 1000 },
   /** Assistant conversationnel OVYXORA AI : max 20 requêtes par minute et par utilisateur/IP. */
