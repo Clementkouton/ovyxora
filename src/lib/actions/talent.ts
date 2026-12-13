@@ -19,6 +19,7 @@ import {
 import { generateJobOfferDraft } from "@/lib/ai/engine"
 import { dispatchAutomationTrigger } from "@/lib/ai/automations"
 import { sendApplicationStatusEmail } from "@/lib/mail"
+import { getCommunicationPrefs } from "@/lib/connect-prefs"
 import type { TalentActionState } from "@/lib/actions/types"
 
 /**
@@ -276,13 +277,16 @@ export async function updateApplicationStatusAction(
     data: { status: parsed.data.status, notes },
   })
 
-  await sendApplicationStatusEmail(
-    application.candidate.email,
-    application.candidate.name,
-    application.jobOffer.title,
-    auth.organization.name,
-    parsed.data.status
-  )
+  // Préférences de communication (Étape 6) : e-mails de candidature désactivables.
+  if ((await getCommunicationPrefs(application.candidate.id)).application) {
+    await sendApplicationStatusEmail(
+      application.candidate.email,
+      application.candidate.name,
+      application.jobOffer.title,
+      auth.organization.name,
+      parsed.data.status
+    )
+  }
 
   await prisma.notification.create({
     data: {
@@ -376,14 +380,17 @@ export async function scheduleInterviewAction(
     },
   })
 
-  await sendApplicationStatusEmail(
-    application.candidate.email,
-    application.candidate.name,
-    application.jobOffer.title,
-    auth.organization.name,
-    "INTERVIEW",
-    { date: interviewDate, link: interviewLink ?? undefined }
-  )
+  // Préférences de communication (Étape 6) : e-mails de candidature désactivables.
+  if ((await getCommunicationPrefs(application.candidate.id)).application) {
+    await sendApplicationStatusEmail(
+      application.candidate.email,
+      application.candidate.name,
+      application.jobOffer.title,
+      auth.organization.name,
+      "INTERVIEW",
+      { date: interviewDate, link: interviewLink ?? undefined }
+    )
+  }
 
   await prisma.notification.create({
     data: {
@@ -624,14 +631,17 @@ export async function createStructuredInterviewAction(
     },
   })
 
-  await sendApplicationStatusEmail(
-    application.candidate.email,
-    application.candidate.name,
-    application.jobOffer.title,
-    auth.organization.name,
-    "INTERVIEW",
-    { date: scheduledAt, link: parsed.data.format === "VISIO" ? (interview.meetingLink ?? undefined) : undefined }
-  )
+  // Préférences de communication (Étape 6) : e-mails de candidature désactivables.
+  if ((await getCommunicationPrefs(application.candidate.id)).application) {
+    await sendApplicationStatusEmail(
+      application.candidate.email,
+      application.candidate.name,
+      application.jobOffer.title,
+      auth.organization.name,
+      "INTERVIEW",
+      { date: scheduledAt, link: parsed.data.format === "VISIO" ? (interview.meetingLink ?? undefined) : undefined }
+    )
+  }
 
   await prisma.notification.create({
     data: {
