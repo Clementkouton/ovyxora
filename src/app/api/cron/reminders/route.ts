@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { jsonOk, jsonError } from "@/lib/api"
 import { sendBookingReminderEmail } from "@/lib/mail"
-import { dispatchAutomationTrigger } from "@/lib/ai/automations"
+import { dispatchAutomationTrigger, runDueMonthEndAutomations } from "@/lib/ai/automations"
 
 /**
  * ===========================================================================
@@ -12,7 +12,10 @@ import { dispatchAutomationTrigger } from "@/lib/ai/automations"
  * interrogeable manuellement avec le jeton CRON_SECRET :
  *   1. rappels 24 h avant les rendez-vous du lendemain (drapeau reminder24hSent) ;
  *   2. rappels 1 h avant les rendez-vous de l'heure suivante (reminder1hSent) ;
- *   3. bascule automatique des factures SENT échues en OVERDUE.
+ *   3. bascule automatique des factures SENT échues en OVERDUE, puis
+ *      déclencheur « Facture en retard » par organisation concernée ;
+ *   4. automatisations « Fin de mois » OVYXORA AI — rapport d'activité,
+ *      exécuté le dernier jour du mois (un passage par mois civil).
  * Chaque envoi est journalisé dans MailLog par le transporteur Nodemailer.
  * ===========================================================================
  */
@@ -149,10 +152,29 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // 5. Automatisations « Fin de mois » (OVYXORA AI) : le rapport d'activité
+  //    est préparé le dernier jour du mois ; runDueMonthEndAutomations
+  //    garantit un seul passage par mois civil (garde lastRunAt) et ne lève
+  //    jamais d'exception.
+  const isLastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() === now.getDate()
+  let monthEndRuns = 0
+  if (isLastDayOfMonth) {
+    const monthEndOrganizations = await prisma.workflowAutomation.findMany({
+      where: { trigger: "MONTH_END", isActive: true },
+      select: { organizationId: true },
+      distinct: ["organizationId"],
+      take: 200,
+    })
+    for (const row of monthEndOrganizations) {
+      monthEndRuns += await runDueMonthEndAutomations(row.organizationId)
+    }
+  }
+
   return jsonOk({
     runAt: now.toISOString(),
     reminder24h: reminder24hCount,
     reminder1h: reminder1hCount,
     invoicesMarkedOverdue: overdueResult.count,
+    monthEndAutomations: monthEndRuns,
   })
 }
