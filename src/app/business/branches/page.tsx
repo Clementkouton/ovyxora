@@ -77,10 +77,12 @@ export default async function BranchesPage() {
   )
 
   // Périmètre : un membre affecté à un établissement ne voit que le sien.
+  // Constante locale : le narrowing du discriminant survit aux closures TS.
+  const scope = access.scope
   const visibleBranches =
-    access.scope.kind === "ALL"
+    scope.kind === "ALL"
       ? branches
-      : branches.filter((branch) => branch.id === access.scope.branchId)
+      : branches.filter((branch) => branch.id === scope.branchId)
 
   // Responsable désigné de chaque établissement (CustomRole système + affectation).
   const managerByBranch = new Map<string, string>()
@@ -113,10 +115,10 @@ export default async function BranchesPage() {
   // Tableau des affectations : périmètre global = toute l'équipe ;
   // périmètre établissement = l'équipe locale + les candidats non affectés.
   const assignmentMembers =
-    access.scope.kind === "ALL"
+    scope.kind === "ALL"
       ? members
       : members.filter(
-          (member) => member.branchId === null || member.branchId === access.scope.branchId
+          (member) => member.branchId === null || member.branchId === scope.branchId
         )
 
   return (

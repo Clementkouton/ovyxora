@@ -75,7 +75,16 @@ export default async function AdminOrganizationDetailPage({
 
   // Accès exceptionnel au journal d'audit : motif ≥ 10 caractères + journalisation.
   let auditRevealError: string | null = null
-  let auditEntries: Awaited<ReturnType<typeof prisma.auditLog.findMany>> = []
+  // Requête factorisée : le type de auditEntries inclut le user (sinon TS écrase
+  // le payload « include » et entry.user devient inconnu du type-check).
+  const auditEntriesQuery = () =>
+    prisma.auditLog.findMany({
+      where: { organizationId: organization.id },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      include: { user: { select: { name: true } } },
+    })
+  let auditEntries: Awaited<ReturnType<typeof auditEntriesQuery>> = []
   let auditRevealed = false
   if (isSuper && justification && justification.trim().length >= 10) {
     const access = await assertSuperAdminAccess({
@@ -88,12 +97,7 @@ export default async function AdminOrganizationDetailPage({
     })
     if (access.ok) {
       auditRevealed = true
-      auditEntries = await prisma.auditLog.findMany({
-        where: { organizationId: organization.id },
-        orderBy: { createdAt: "desc" },
-        take: 30,
-        include: { user: { select: { name: true } } },
-      })
+      auditEntries = await auditEntriesQuery()
     } else {
       auditRevealError = access.error
     }

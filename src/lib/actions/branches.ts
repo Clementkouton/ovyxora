@@ -69,7 +69,8 @@ export async function saveBranchAction(
   }
 
   const organizationId = parsed.data.organizationId
-  const branchId = parsed.data.branchId
+  // Coalescence : branchId est optionnel dans le schéma (string | undefined).
+  const branchId = parsed.data.branchId ?? ""
   const isUpdate = branchId.length > 0
 
   const auth = await authorizeBranchAction(
